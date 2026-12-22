@@ -158,6 +158,15 @@ fun SettingsScreen(nav: Navigator) {
                 }
             }
 
+            SectionTitle("Security")
+            SwitchItem(
+                0, 1, "Allow floating windows from other apps", s.allowOverlays,
+                { v -> set { it.copy(allowOverlays = v) } },
+                subtitle = "Stay visible while Fonte is open. Turn off to hide them, so that they cannot cover the Install and Remove buttons.",
+                // The full text: a narrow phone needs three or four lines.
+                subtitleLines = 4,
+            )
+
             SectionTitle("GitHub")
             GroupItem(0, 1, onClick = { editingToken = true }) {
                 ItemRow(

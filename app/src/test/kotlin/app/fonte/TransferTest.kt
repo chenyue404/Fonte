@@ -132,6 +132,17 @@ class TransferTest {
         assertFalse(Store.decode(old).settings.unmeteredOnly)
     }
 
+    @Test fun floatingWindowsAreAllowedByDefault() {
+        assertTrue(Settings().allowOverlays)
+        // A file from before this setting: other apps' windows are not hidden.
+        assertTrue(Store.decode(JSONObject("""{"version":2,"apps":[],"settings":{"background":true,"intervalHours":6,"autoInstall":true,"unmeteredOnly":true}}""")).settings.allowOverlays)
+        // A stored choice stays.
+        val off = JSONObject("""{"version":2,"apps":[],"settings":{"allowOverlays":false}}""")
+        assertFalse(Store.decode(off).settings.allowOverlays)
+        val d = Data(settings = Settings(allowOverlays = false))
+        assertFalse(Store.decode(JSONObject(Store.encode(d).toString())).settings.allowOverlays)
+    }
+
     @Test fun storeVersion1ReadsGitHubReleasesAgain() {
         val fdroid = Source(SourceKind.FDroid, "f-droid.org", "a.b").let { tracked.copy(id = it.id, source = it) }
         val v1 = Store.encode(Data(listOf(tracked, fdroid))).put("version", 1)

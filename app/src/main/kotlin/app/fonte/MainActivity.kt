@@ -10,8 +10,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import app.fonte.source.Links
@@ -30,8 +33,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        // No other app can draw over the Install and Remove buttons (needs the HIDE_OVERLAY_WINDOWS permission).
-        window.setHideOverlayWindows(true)
         keepSplashUntilReady()
         if (savedInstanceState == null) take(intent)
         lifecycleScope.launch {
@@ -40,6 +41,11 @@ class MainActivity : ComponentActivity() {
             }
         }
         setContent {
+            // Other apps' floating windows stay visible unless the user turns the protection on (Settings.allowOverlays).
+            // The loaded settings replace the default before the first frame: the splash screen is held until then.
+            val data by app.store.state.collectAsStateWithLifecycle()
+            val hideOverlays = !data.settings.allowOverlays
+            LaunchedEffect(hideOverlays) { window.setHideOverlayWindows(hideOverlays) }
             FonteTheme {
                 Surface(Modifier.fillMaxSize()) {
                     AppNav(nav)

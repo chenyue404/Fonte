@@ -155,10 +155,19 @@ fun ItemRow(
 }
 
 @Composable
-fun SwitchItem(index: Int, count: Int, title: String, checked: Boolean, onChange: (Boolean) -> Unit, subtitle: String? = null, enabled: Boolean = true) {
+fun SwitchItem(
+    index: Int,
+    count: Int,
+    title: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    subtitle: String? = null,
+    subtitleLines: Int = 2,
+    enabled: Boolean = true,
+) {
     // One focus stop: TalkBack reads the title, the subtitle and the state of the switch together.
     GroupItem(index, count, checked = checked, onCheckedChange = onChange, enabled = enabled) {
-        ItemRow(title, subtitle) {
+        ItemRow(title, subtitle, subtitleLines = subtitleLines) {
             Spacer(Modifier.width(12.dp))
             Switch(checked = checked, onCheckedChange = null, enabled = enabled)
         }

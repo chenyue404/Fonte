@@ -120,6 +120,11 @@ data class Settings(
     val autoInstall: Boolean = true,
     /** Automatic installs download only on an unmetered network; checks use any network. A stored choice stays. */
     val unmeteredOnly: Boolean = true,
+    /**
+     * Other apps' floating windows stay visible while Fonte is open. Off: Fonte hides them (HIDE_OVERLAY_WINDOWS), so
+     * that no window of another app can cover the Install and Remove buttons.
+     */
+    val allowOverlays: Boolean = true,
 )
 
 data class Data(val apps: List<TrackedApp> = emptyList(), val settings: Settings = Settings())
