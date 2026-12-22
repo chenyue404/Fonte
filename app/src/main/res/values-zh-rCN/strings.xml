@@ -118,8 +118,6 @@
     <string name="settings_section_about">关于</string>
     <string name="settings_about_title">Fonte %1$s</string>
     <string name="settings_about_sub">无追踪、无统计分析、无账号。GPL-3.0。</string>
-    <string name="settings_section_support">支持</string>
-    <string name="settings_donate">捐赠比特币</string>
     <string name="settings_token_removed">已移除令牌</string>
     <string name="settings_token_saved">已保存令牌</string>
     <string name="settings_token_save_failed">无法保存令牌</string>

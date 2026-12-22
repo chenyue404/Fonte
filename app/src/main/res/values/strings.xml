@@ -123,8 +123,6 @@
     <string name="settings_section_about">About</string>
     <string name="settings_about_title">Fonte %1$s</string>
     <string name="settings_about_sub">No tracking, no analytics, no account. GPL-3.0.</string>
-    <string name="settings_section_support">Support</string>
-    <string name="settings_donate">Donate bitcoin</string>
     <string name="settings_token_removed">Token removed</string>
     <string name="settings_token_saved">Token saved</string>
     <string name="settings_token_save_failed">Could not save the token</string>

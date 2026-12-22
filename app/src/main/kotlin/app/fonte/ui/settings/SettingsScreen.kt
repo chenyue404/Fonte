@@ -43,7 +43,6 @@ import app.fonte.UserError
 import app.fonte.app
 import app.fonte.data.Settings
 import app.fonte.ui.Bar
-import app.fonte.ui.DONATE_URL
 import app.fonte.ui.GroupItem
 import app.fonte.ui.IMPORT_TYPES
 import app.fonte.ui.ItemRow
@@ -55,6 +54,9 @@ import app.fonte.ui.openLink
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** This fork's GitHub page: the About row opens it. */
+private const val REPO_URL = "https://github.com/chenyue404/Fonte"
 
 @Composable
 fun SettingsScreen(nav: Navigator) {
@@ -191,19 +193,8 @@ fun SettingsScreen(nav: Navigator) {
             }
 
             SectionTitle(stringResource(R.string.settings_section_about))
-            GroupItem(0, 1) {
+            GroupItem(0, 1, onClick = { openLink(context, REPO_URL) }) {
                 ItemRow(stringResource(R.string.settings_about_title, BuildConfig.VERSION_NAME), stringResource(R.string.settings_about_sub))
-            }
-
-            SectionTitle(stringResource(R.string.settings_section_support))
-            GroupItem(0, 3, onClick = { openLink(context, DONATE_URL) }) {
-                ItemRow(stringResource(R.string.settings_donate), "btcpay.priorato.org")
-            }
-            GroupItem(1, 3, onClick = { openLink(context, "https://x.com/turtlecute33") }) {
-                ItemRow("X", "@turtlecute33")
-            }
-            GroupItem(2, 3, onClick = { openLink(context, "https://primal.net/turtlecute") }) {
-                ItemRow("Nostr", "turtlecute@primal.net")
             }
         }
     }
