@@ -117,6 +117,9 @@
     <string name="settings_import_sub">From an Obtainium or Fonte export</string>
     <string name="settings_export">Export</string>
     <string name="settings_export_sub">The list, its options and the pinned certificates. No token.</string>
+    <string name="settings_section_security">Security</string>
+    <string name="settings_allow_overlays">Allow floating windows from other apps</string>
+    <string name="settings_allow_overlays_sub">Stay visible while Fonte is open. Turn off to hide them, so that they cannot cover the Install and Remove buttons.</string>
     <string name="settings_section_about">About</string>
     <string name="settings_about_title">Fonte %1$s</string>
     <string name="settings_about_sub">No tracking, no analytics, no account. GPL-3.0.</string>

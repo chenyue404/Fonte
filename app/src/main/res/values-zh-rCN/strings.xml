@@ -112,6 +112,9 @@
     <string name="settings_import_sub">从 Obtainium 或 Fonte 的导出文件导入</string>
     <string name="settings_export">导出</string>
     <string name="settings_export_sub">应用列表、选项和已固定的证书。不包含令牌。</string>
+    <string name="settings_section_security">安全</string>
+    <string name="settings_allow_overlays">允许其他应用的悬浮窗</string>
+    <string name="settings_allow_overlays_sub">Fonte 打开时，其他应用的悬浮窗保持可见。关闭后会隐藏它们，避免遮挡“安装”和“移除”按钮。</string>
     <string name="settings_section_about">关于</string>
     <string name="settings_about_title">Fonte %1$s</string>
     <string name="settings_about_sub">无追踪、无统计分析、无账号。GPL-3.0。</string>
