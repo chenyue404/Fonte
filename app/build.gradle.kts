@@ -40,6 +40,7 @@ android {
         }
         debug {
             applicationIdSuffix = ".debug"
+            // A separate label on the home screen: app/src/debug/res/values/strings.xml sets app_name to "Fonte Debug".
         }
     }
 
