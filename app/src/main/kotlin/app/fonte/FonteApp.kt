@@ -77,6 +77,7 @@ class FonteApp : Application() {
     override fun onCreate() {
         if (BuildConfig.DEBUG) enableStrictMode()
         super.onCreate()
+        Text.init(resources)
         store = Store(filesDir, scope)
         token = Token(filesDir, Vault())
         packages = Packages(this)

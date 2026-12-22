@@ -1,12 +1,13 @@
 package app.fonte.source
 
+import app.fonte.R
+import app.fonte.UserError
 import app.fonte.data.Asset
 import app.fonte.data.Store.Companion.str
 import app.fonte.data.TrackedApp
 import app.fonte.net.Http
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.IOException
 import java.text.DateFormat
 import java.util.Date
 
@@ -58,10 +59,7 @@ object GitHub : SourceApi {
 
     private fun fail(r: Http.Response, token: String?, now: Long): Nothing = when (r.code) {
         // GitHub answers 404, not 403, for a private repository that the request may not read.
-        404 -> throw IOException(
-            if (token == null) "Not found on GitHub. A private repository needs a token in Settings."
-            else "Not found on GitHub. For a private repository, the token needs read access to Contents.",
-        )
+        404 -> throw UserError(if (token == null) R.string.err_github_not_found else R.string.err_github_not_found_private)
         403, 429 -> if (r.header("x-ratelimit-remaining") == "0" || r.header("retry-after") != null) {
             blockedFor = token
             // retry-after first: a secondary limit is short. Max. 1 h, the device clock can be wrong (Review NETWORK-2).
@@ -111,7 +109,8 @@ object GitHub : SourceApi {
         )
     }
 
-    private fun limitError(until: Long) = IOException(
-        "GitHub limit reached until ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(until))}. A token in Settings raises it.",
+    private fun limitError(until: Long) = UserError(
+        R.string.err_github_limit,
+        DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(until)),
     )
 }

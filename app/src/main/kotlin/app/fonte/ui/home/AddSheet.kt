@@ -46,15 +46,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.fonte.Library
+import app.fonte.R
 import app.fonte.app
 import app.fonte.data.TrackedApp
 import app.fonte.source.Apks
-import app.fonte.ui.FILTER_ERROR
 import app.fonte.ui.Icons
 import app.fonte.ui.ItemRow
 import kotlinx.coroutines.CancellationException
@@ -98,7 +99,7 @@ fun AddSheet(initial: String, onDismiss: () -> Unit, onAdded: (TrackedApp) -> Un
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                error = Library.userText(e, "Could not add this app")
+                error = Library.userText(e, R.string.err_add_failed)
             } finally {
                 busy = false
             }
@@ -108,11 +109,10 @@ fun AddSheet(initial: String, onDismiss: () -> Unit, onAdded: (TrackedApp) -> Un
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
         // Scrolls, so that the Add button stays reachable with the keyboard, in landscape and at large font (Review UIUX-4).
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp).imePadding()) {
-            Text("Add app", style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.home_add_app), style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(6.dp))
             Text(
-                "A link to a repository on GitHub, GitLab, Codeberg or Forgejo, to an app on F-Droid or IzzyOnDroid, " +
-                    "or to an F-Droid repo with its fingerprint.",
+                stringResource(R.string.add_description),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -124,8 +124,8 @@ fun AddSheet(initial: String, onDismiss: () -> Unit, onAdded: (TrackedApp) -> Un
                     error = null
                     choices = emptyList()
                 },
-                label = { Text("Link") },
-                placeholder = { Text("github.com/owner/repo") },
+                label = { Text(stringResource(R.string.add_link_label)) },
+                placeholder = { Text(stringResource(R.string.add_link_example)) },
                 singleLine = true,
                 isError = error != null,
                 supportingText = error?.let { { Text(it) } },
@@ -137,7 +137,7 @@ fun AddSheet(initial: String, onDismiss: () -> Unit, onAdded: (TrackedApp) -> Un
                             error = null
                             choices = emptyList()
                         }
-                    }) { Icon(Icons.Paste, contentDescription = "Paste") }
+                    }) { Icon(Icons.Paste, contentDescription = stringResource(R.string.action_paste)) }
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go, autoCorrectEnabled = false),
                 keyboardActions = KeyboardActions(onGo = { submit() }),
@@ -147,25 +147,25 @@ fun AddSheet(initial: String, onDismiss: () -> Unit, onAdded: (TrackedApp) -> Un
                 Modifier.fillMaxWidth().toggleable(prerelease, role = Role.Switch) { prerelease = it }.padding(vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Include pre-releases", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.option_prereleases), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 Switch(checked = prerelease, onCheckedChange = null)
             }
             if (showFilter) {
                 OutlinedTextField(
                     value = filter,
                     onValueChange = { filter = it },
-                    label = { Text("APK name filter") },
+                    label = { Text(stringResource(R.string.option_apk_filter)) },
                     isError = !usable,
-                    supportingText = { Text(if (usable) "A regular expression. ! in front: names that do not match." else FILTER_ERROR) },
+                    supportingText = { Text(if (usable) stringResource(R.string.add_filter_hint) else stringResource(R.string.filter_error)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                     modifier = Modifier.fillMaxWidth(),
                 )
             } else {
-                TextButton(onClick = { showFilter = true }) { Text("Choose APKs by name") }
+                TextButton(onClick = { showFilter = true }) { Text(stringResource(R.string.add_choose_by_name)) }
             }
             if (choices.isNotEmpty()) {
-                Text("Choose an app", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+                Text(stringResource(R.string.add_choose_app), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp)) {
                     items(choices, key = { it.packageName }) { c ->
                         Box(Modifier.clip(MaterialTheme.shapes.large).clickable(enabled = !busy) { submit(c.link, c.name) }) {
@@ -181,7 +181,7 @@ fun AddSheet(initial: String, onDismiss: () -> Unit, onAdded: (TrackedApp) -> Un
                 shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.fillMaxWidth().height(56.dp),
             ) {
-                if (busy) LoadingIndicator(Modifier.size(28.dp), color = MaterialTheme.colorScheme.onPrimary) else Text("Add")
+                if (busy) LoadingIndicator(Modifier.size(28.dp), color = MaterialTheme.colorScheme.onPrimary) else Text(stringResource(R.string.action_add))
             }
         }
     }

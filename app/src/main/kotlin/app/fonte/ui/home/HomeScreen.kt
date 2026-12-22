@@ -66,6 +66,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -74,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.fonte.Library
+import app.fonte.R
 import app.fonte.Row
 import app.fonte.app
 import app.fonte.install.Installer
@@ -121,9 +124,18 @@ fun HomeScreen(nav: Navigator) {
     /** Apps that the user added: Fonte's own entry does not count. */
     fun added() = app.store.apps.count { !Library.isSelf(it) }
 
+    val noNetwork = stringResource(R.string.no_network)
+    var addedName by remember { mutableStateOf<String?>(null) }
+    val addedText = addedName?.let { stringResource(R.string.home_added, it) }
+    LaunchedEffect(addedText) {
+        if (addedText != null) {
+            scope.launch { snackbar.showSnackbar(addedText) }
+            addedName = null
+        }
+    }
     /** Offline: one message, not one error for each app (Review UIUX-9). */
     fun whenOnline(run: () -> Unit) {
-        if (context.getSystemService(ConnectivityManager::class.java).activeNetwork == null) scope.launch { snackbar.showSnackbar("No network") } else run()
+        if (context.getSystemService(ConnectivityManager::class.java).activeNetwork == null) scope.launch { snackbar.showSnackbar(noNetwork) } else run()
     }
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     fun askNotifications() {
@@ -151,6 +163,10 @@ fun HomeScreen(nav: Navigator) {
     val atTop by remember { derivedStateOf { list.firstVisibleItemIndex == 0 } }
     val bar = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val refresh = rememberPullToRefreshState()
+    val checkUpdatesLabel = stringResource(R.string.home_check_updates)
+    val updatesTitle = stringResource(R.string.home_section_updates)
+    val installedTitle = stringResource(R.string.home_section_installed)
+    val missingTitle = stringResource(R.string.home_section_not_installed)
 
     Scaffold(
         modifier = Modifier.nestedScroll(bar.nestedScrollConnection),
@@ -160,22 +176,22 @@ fun HomeScreen(nav: Navigator) {
                 subtitle = {
                     Text(
                         when {
-                            checking -> "Checking…"
-                            empty -> "No apps"
-                            updates.isNotEmpty() -> if (updates.size == 1) "1 update" else "${updates.size} updates"
-                            installed.isNotEmpty() -> "Up to date"
-                            else -> if (rows.size == 1) "1 app" else "${rows.size} apps"
+                            checking -> stringResource(R.string.home_checking)
+                            empty -> stringResource(R.string.home_no_apps)
+                            updates.isNotEmpty() -> pluralStringResource(R.plurals.home_updates, updates.size, updates.size)
+                            installed.isNotEmpty() -> stringResource(R.string.home_up_to_date)
+                            else -> pluralStringResource(R.plurals.home_apps, rows.size, rows.size)
                         },
                         // Pull to refresh is only a gesture: TalkBack and Switch Access get the same check as an action.
                         modifier = Modifier.semantics {
                             if (!checking) customActions = listOf(
-                                CustomAccessibilityAction("Check for updates") { whenOnline { app.scope.launch { app.library.checkAll() } }; true },
+                                CustomAccessibilityAction(checkUpdatesLabel) { whenOnline { app.scope.launch { app.library.checkAll() } }; true },
                             )
                         },
                     )
                 },
                 actions = {
-                    IconButton(onClick = { nav.go(Route.Settings) }) { Icon(Icons.Settings, contentDescription = "Settings") }
+                    IconButton(onClick = { nav.go(Route.Settings) }) { Icon(Icons.Settings, contentDescription = stringResource(R.string.settings_title)) }
                 },
                 scrollBehavior = bar,
             )
@@ -186,8 +202,8 @@ fun HomeScreen(nav: Navigator) {
                     onClick = { adding = true },
                     expanded = atTop,
                     // The button clears the semantics of its text: the icon carries the name for TalkBack.
-                    icon = { Icon(Icons.Add, contentDescription = "Add app") },
-                    text = { Text("Add app") },
+                    icon = { Icon(Icons.Add, contentDescription = stringResource(R.string.home_add_app)) },
+                    text = { Text(stringResource(R.string.home_add_app)) },
                 )
             }
         },
@@ -218,7 +234,7 @@ fun HomeScreen(nav: Navigator) {
                         }
                     }
                     if (!canInstall) item(key = "permission") { InstallPermission(context) }
-                    section("Updates", updates, nav) {
+                    section(updatesTitle, updates, nav) {
                         if (updates.any { it.task == null }) {
                             TextButton(onClick = {
                                 whenOnline {
@@ -226,11 +242,11 @@ fun HomeScreen(nav: Navigator) {
                                     // Fonte last: its install ends this process.
                                     updates.sortedBy { Library.isSelf(it.app) }.forEach { app.installer.start(it.app.id) }
                                 }
-                            }) { Text("Update all") }
+                            }) { Text(stringResource(R.string.home_update_all)) }
                         }
                     }
-                    section("Installed", installed, nav)
-                    section("Not installed", missing, nav)
+                    section(installedTitle, installed, nav)
+                    section(missingTitle, missing, nav)
                 }
             }
         }
@@ -252,7 +268,7 @@ fun HomeScreen(nav: Navigator) {
                         // Not installed: the row goes to the end of the list. Its page shows the version and the Install button.
                         nav.go(Route.Detail(added.id))
                     } else {
-                        snackbar.showSnackbar("Added ${added.name}")
+                        addedName = added.name
                     }
                 }
             },
@@ -288,7 +304,7 @@ private fun AppItem(row: Row, index: Int, count: Int, onOpen: () -> Unit, modifi
         row.update && installed != null && latest != null -> "${installed.versionName} → ${latest.version}"
         installed != null -> installed.versionName
         latest != null -> latest.version
-        else -> "Not checked yet"
+        else -> stringResource(R.string.not_checked)
     }
     val failed = task == null && app.problem != null
     GroupItem(index, count, modifier, onClick = onOpen) {
@@ -304,9 +320,9 @@ private fun AppItem(row: Row, index: Int, count: Int, onOpen: () -> Unit, modifi
             when {
                 // A wait for install constraints does not block a manual update (Review CRITIC-3).
                 task != null && task !is Installer.Task.Waiting -> TaskIndicator(task)
-                row.update -> FilledTonalButton(onClick = { haptic.confirm(); context.app.installer.start(app.id) }, shapes = ButtonDefaults.shapes()) { Text("Update") }
+                row.update -> FilledTonalButton(onClick = { haptic.confirm(); context.app.installer.start(app.id) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_update)) }
                 installed == null && latest != null ->
-                    OutlinedButton(onClick = { haptic.confirm(); context.app.installer.start(app.id) }, shapes = ButtonDefaults.shapes()) { Text("Install") }
+                    OutlinedButton(onClick = { haptic.confirm(); context.app.installer.start(app.id) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_install)) }
             }
         }
     }
@@ -316,10 +332,10 @@ private fun AppItem(row: Row, index: Int, count: Int, onOpen: () -> Unit, modifi
 private fun InstallPermission(context: Context) {
     GroupItem(0, 1, Modifier.padding(top = 8.dp)) {
         Column(Modifier.padding(20.dp)) {
-            Text("Allow Fonte to install apps", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.home_permission_title), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(4.dp))
             Text(
-                "Android needs your consent once. Without it, Fonte can check for updates but not install them.",
+                stringResource(R.string.home_permission_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -329,7 +345,7 @@ private fun InstallPermission(context: Context) {
                     runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))) }
                 },
                 shapes = ButtonDefaults.shapes(),
-            ) { Text("Allow") }
+            ) { Text(stringResource(R.string.home_permission_allow)) }
         }
     }
 }
@@ -348,10 +364,10 @@ private fun Empty(onAdd: () -> Unit, onImport: () -> Unit, modifier: Modifier = 
             Icon(Icons.Download, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(44.dp))
         }
         Spacer(Modifier.height(28.dp))
-        Text("No apps yet", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.home_empty_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Add apps from GitHub, GitLab, Codeberg, Forgejo, F-Droid, IzzyOnDroid or other F-Droid repos. Fonte keeps them up to date.",
+            stringResource(R.string.home_empty_body),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -360,11 +376,11 @@ private fun Empty(onAdd: () -> Unit, onImport: () -> Unit, modifier: Modifier = 
         Button(onClick = onAdd, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().height(56.dp)) {
             Icon(Icons.Add, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("Add app")
+            Text(stringResource(R.string.home_add_app))
         }
         Spacer(Modifier.height(12.dp))
         OutlinedButton(onClick = onImport, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().height(56.dp)) {
-            Text("Import from Obtainium")
+            Text(stringResource(R.string.home_import))
         }
     }
 }

@@ -5,6 +5,7 @@ import app.fonte.install.RepoIndex
 import app.fonte.install.Packages
 import app.fonte.source.Links
 import app.fonte.source.Repo
+import org.junit.Before
 import org.junit.Test
 import java.io.File
 import java.util.jar.JarFile
@@ -20,6 +21,8 @@ import kotlin.test.assertTrue
  * a test repo certificate, and the block also carries that repo certificate (review INSTALL-1).
  */
 class RepoIndexTest {
+    @Before fun englishText() = TestStrings.install()
+
     private fun fixture(name: String) = File(javaClass.classLoader!!.getResource(name)!!.toURI())
 
     @Test fun acceptsTheRepoSignatures() {

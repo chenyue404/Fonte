@@ -6,6 +6,7 @@ import app.fonte.data.Source
 import app.fonte.data.SourceKind
 import app.fonte.data.TrackedApp
 import org.json.JSONException
+import org.junit.Before
 import org.junit.Test
 import java.io.IOException
 import kotlin.test.assertEquals
@@ -14,6 +15,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LibraryTest {
+    @Before fun englishText() = TestStrings.install()
+
     private fun app(kind: SourceKind, checkedAt: Long) = Source(kind, "host", "o/r").let { TrackedApp(it.id, it, "x", checkedAt = checkedAt) }
 
     @Test fun foregroundSkipsOnlyFreshGitHubAppsWithoutToken() {
@@ -40,10 +43,12 @@ class LibraryTest {
     }
 
     @Test fun userTextHidesParserInputAndCapsLength() {
-        assertEquals("The source sent an answer that Fonte cannot read", Library.userText(JSONException("x".repeat(10_000)), "Check failed"))
-        assertEquals(200, Library.userText(IOException("a".repeat(500)), "f").length)
-        assertEquals("f", Library.userText(IOException(null as String?), "f"))
-        assertEquals("f", Library.userText(IOException(" "), "f"))
-        assertEquals("Not found on GitHub", Library.userText(IOException("Not found on GitHub"), "f"))
+        assertEquals("The source sent an answer that Fonte cannot read", Library.userText(JSONException("x".repeat(10_000)), R.string.err_check_failed))
+        assertEquals(200, Library.userText(IOException("a".repeat(500)), R.string.err_check_failed).length)
+        assertEquals("Check failed", Library.userText(IOException(null as String?), R.string.err_check_failed))
+        assertEquals("Check failed", Library.userText(IOException(" "), R.string.err_check_failed))
+        assertEquals("Not found on GitHub", Library.userText(IOException("Not found on GitHub"), R.string.err_check_failed))
+        // A UserError is resolved from its resource, with its arguments.
+        assertEquals("x is in the list already", Library.userText(UserError(R.string.err_in_list_already, "x"), R.string.err_check_failed))
     }
 }

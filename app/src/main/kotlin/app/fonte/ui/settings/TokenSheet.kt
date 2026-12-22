@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +51,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.SecureFlagPolicy
+import app.fonte.R
 import app.fonte.ui.Icons
 import app.fonte.ui.openLink
 
@@ -68,29 +70,28 @@ fun TokenSheet(isSet: Boolean, onDismiss: () -> Unit, onSave: (String?) -> Unit)
     // A secret: no screenshot and no picture in the recent apps.
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, properties = ModalBottomSheetProperties(securePolicy = SecureFlagPolicy.SecureOn)) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp).imePadding()) {
-            Text("GitHub token", style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.token_title), style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(6.dp))
             Text(
-                "Optional. With a token, GitHub allows 5,000 requests an hour instead of 60; each check of an app is " +
-                    "one. Apps in private repositories need a token.",
+                stringResource(R.string.token_intro),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(20.dp))
-            Text("Your apps on GitHub are in", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.token_repos_title), style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(8.dp))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 SegmentedButton(selected = !private, onClick = { private = false }, shape = SegmentedButtonDefaults.itemShape(0, 2)) {
-                    Text("Public repos only")
+                    Text(stringResource(R.string.token_public))
                 }
                 SegmentedButton(selected = private, onClick = { private = true }, shape = SegmentedButtonDefaults.itemShape(1, 2)) {
-                    Text("Private repos too")
+                    Text(stringResource(R.string.token_private))
                 }
             }
             Spacer(Modifier.height(20.dp))
-            (if (private) PRIVATE_STEPS else PUBLIC_STEPS).forEachIndexed { i, step -> Step(i + 1, step) }
+            (if (private) PRIVATE_STEPS else PUBLIC_STEPS).forEachIndexed { i, step -> Step(i + 1, stringResource(step)) }
             Text(
-                "When the token expires, checks show \"GitHub refused the token\". Then make a new one.",
+                stringResource(R.string.token_expiry_note),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -102,23 +103,20 @@ fun TokenSheet(isSet: Boolean, onDismiss: () -> Unit, onSave: (String?) -> Unit)
             ) {
                 Icon(Icons.OpenInNew, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("Create token on GitHub")
+                Text(stringResource(R.string.token_create))
             }
             // If GitHub changes its form and the steps above go out of date, its own guide is still correct.
             TextButton(onClick = { openLink(context, GUIDE) }, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp)) {
-                Text("GitHub's guide to tokens")
+                Text(stringResource(R.string.token_guide))
             }
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
                 value = value,
                 onValueChange = { value = it.trim() },
-                label = { Text(if (isSet) "New token" else "Token") },
-                placeholder = { Text("github_pat_…") },
+                label = { Text(stringResource(if (isSet) R.string.token_new else R.string.token_label)) },
+                placeholder = { Text(stringResource(R.string.token_placeholder)) },
                 supportingText = {
-                    Text(
-                        "Encrypted with a key in the phone's secure hardware. Sent only to api.github.com, with each " +
-                            "check: GitHub links the checks to your account.",
-                    )
+                    Text(stringResource(R.string.token_supporting))
                 },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
@@ -129,7 +127,7 @@ fun TokenSheet(isSet: Boolean, onDismiss: () -> Unit, onSave: (String?) -> Unit)
                         val cm = context.getSystemService(ClipboardManager::class.java)
                         cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.trim()
                             ?.let { value = it; if (TOKEN.matches(it)) cm.clearPrimaryClip() }
-                    }) { Icon(Icons.Paste, contentDescription = "Paste") }
+                    }) { Icon(Icons.Paste, contentDescription = stringResource(R.string.action_paste)) }
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -144,11 +142,11 @@ fun TokenSheet(isSet: Boolean, onDismiss: () -> Unit, onSave: (String?) -> Unit)
                 enabled = TOKEN.matches(value),
                 shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.fillMaxWidth().height(56.dp),
-            ) { Text("Save") }
+            ) { Text(stringResource(R.string.action_save)) }
             if (isSet) {
                 Spacer(Modifier.height(8.dp))
                 TextButton(onClick = { onSave(null) }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text("Remove token", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.token_remove), color = MaterialTheme.colorScheme.error)
                 }
             }
         }
@@ -181,19 +179,19 @@ private fun Step(number: Int, text: String) {
 /** The ghp_, github_pat_ and old 40-hex forms. Stops a wrong paste and line breaks in the header (Review NETWORK-4). */
 private val TOKEN = Regex("[A-Za-z0-9_]{20,255}")
 
-private val PUBLIC_STEPS = listOf(
-    "Tap *Create token on GitHub* and sign in. The name and the expiry (one year) are set.",
-    "At *Repository access*, select *Public repositories*.",
-    "Add no permissions. A token can always read public repositories.",
-    "Tap *Generate token*. Copy the token and paste it below.",
+private val PUBLIC_STEPS = intArrayOf(
+    R.string.token_step_public_1,
+    R.string.token_step_public_2,
+    R.string.token_step_public_3,
+    R.string.token_step_public_4,
 )
 
-private val PRIVATE_STEPS = listOf(
-    "Tap *Create token on GitHub* and sign in. The name, the expiry (one year) and the permission are set.",
-    "At *Resource owner*, select the account or the organization that owns the repositories.",
-    "At *Repository access*, select *Only select repositories*. Then select the repositories of your apps.",
-    "At *Permissions*, *Contents* must be *Read-only*. GitHub adds *Metadata* (read-only). Add no other permissions.",
-    "Tap *Generate token*. Copy the token and paste it below.",
+private val PRIVATE_STEPS = intArrayOf(
+    R.string.token_step_private_1,
+    R.string.token_step_private_2,
+    R.string.token_step_private_3,
+    R.string.token_step_private_4,
+    R.string.token_step_private_5,
 )
 
 private const val GUIDE = "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/" +

@@ -42,6 +42,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.fonte.R
 import app.fonte.app
 import app.fonte.install.Installer
 import kotlinx.coroutines.Dispatchers
@@ -62,7 +64,7 @@ fun HapticFeedback.confirm() = performHapticFeedback(HapticFeedbackType.Confirm)
 fun Bar(title: String, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
     TopAppBar(
         title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.Back, contentDescription = "Back") } },
+        navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.Back, contentDescription = stringResource(R.string.action_back)) } },
         actions = actions,
     )
 }
@@ -223,17 +225,14 @@ fun TaskIndicator(task: Installer.Task, size: Dp = 36.dp) {
 
 fun taskText(context: Context, task: Installer.Task): String = when (task) {
     is Installer.Task.Downloading ->
-        if (task.total > 0) "Downloading ${(task.done * 100 / task.total).coerceIn(0, 100)}% of ${size(context, task.total)}"
-        else "Downloading ${size(context, task.done)}"
+        if (task.total > 0) context.getString(R.string.task_downloading_percent, (task.done * 100 / task.total).coerceIn(0, 100), size(context, task.total))
+        else context.getString(R.string.task_downloading_size, size(context, task.done))
     is Installer.Task.Checking ->
-        if (task.total > 0) "Checking the ${task.repo} index ${(task.done * 100 / task.total).coerceIn(0, 100)}%"
-        else "Checking the ${task.repo} index"
-    Installer.Task.Installing -> "Installing…"
-    Installer.Task.Waiting -> "Installs when the app is not in use"
+        if (task.total > 0) context.getString(R.string.task_checking_percent, task.repo, (task.done * 100 / task.total).coerceIn(0, 100))
+        else context.getString(R.string.task_checking, task.repo)
+    Installer.Task.Installing -> context.getString(R.string.task_installing)
+    Installer.Task.Waiting -> context.getString(R.string.task_waiting)
 }
-
-/** The text under an APK name filter that [app.fonte.source.Apks.usable] refuses. */
-const val FILTER_ERROR = "Not a regular expression that Fonte can use"
 
 fun size(context: Context, bytes: Long): String = Formatter.formatShortFileSize(context, bytes)
 

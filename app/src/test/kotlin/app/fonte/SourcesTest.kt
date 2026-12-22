@@ -20,6 +20,7 @@ import app.fonte.source.Repo
 import app.fonte.source.Sources
 import kotlinx.coroutines.test.runTest
 import org.json.JSONException
+import org.junit.Before
 import org.junit.Test
 import java.io.File
 import kotlin.test.assertEquals
@@ -28,6 +29,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SourcesTest {
+    @Before fun englishText() = TestStrings.install()
+
     private val abis = listOf("arm64-v8a", "armeabi-v7a")
 
     /** These tests read no F-Droid repo. */

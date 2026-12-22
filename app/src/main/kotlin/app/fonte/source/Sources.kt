@@ -1,5 +1,7 @@
 package app.fonte.source
 
+import app.fonte.R
+import app.fonte.UserError
 import app.fonte.data.Asset
 import app.fonte.data.Release
 import app.fonte.data.Source
@@ -106,8 +108,8 @@ object Sources {
         val parsed = when (val p = Links.parse(text, hint)) {
             is Links.Parsed.Known -> return p.source
             is Links.Parsed.Probe -> p
-            is Links.Parsed.Choose -> throw IOException("Choose an app of this repo")
-            null -> throw IOException("Not a GitHub, GitLab, Codeberg, Forgejo, F-Droid, IzzyOnDroid or F-Droid repo link")
+            is Links.Parsed.Choose -> throw UserError(R.string.err_choose_app)
+            null -> throw UserError(R.string.err_unsupported_link)
         }
         var failure: IOException? = null
         suspend fun probe(url: String, field: String): Boolean = try {
@@ -123,7 +125,7 @@ object Sources {
         Links.gitlab(parsed.host, parsed.segments)?.source?.let {
             if (probe("https://${it.host}/api/v4/projects/${encode(it.path)}", "path_with_namespace")) return it
         }
-        throw failure ?: IOException("${parsed.host} runs no GitLab, Forgejo or Gitea that Fonte can read. For an F-Droid repo, use its link with the fingerprint.")
+        throw failure ?: UserError(R.string.err_no_forge, parsed.host)
     }
 
     /** The stored ETag, sent back as If-None-Match. A source can give each phone its own ETag and so link its checks. */
@@ -133,13 +135,11 @@ object Sources {
 
     fun encode(path: String): String = URLEncoder.encode(path, Charsets.UTF_8)
 
-    fun fail(r: Http.Response, source: String): Nothing = throw IOException(
-        when (r.code) {
-            404 -> "Not found on $source"
-            401 -> "$source needs a sign-in, which Fonte does not support"
-            403, 429 -> "$source refused the request (HTTP ${r.code})"
-            in 500..599 -> "$source is unavailable (HTTP ${r.code})"
-            else -> "$source answered HTTP ${r.code}"
-        },
-    )
+    fun fail(r: Http.Response, source: String): Nothing = throw when (r.code) {
+        404 -> UserError(R.string.err_http_not_found, source)
+        401 -> UserError(R.string.err_http_signin, source)
+        403, 429 -> UserError(R.string.err_http_refused, source, r.code)
+        in 500..599 -> UserError(R.string.err_http_unavailable, source, r.code)
+        else -> UserError(R.string.err_http_answered, source, r.code)
+    }
 }

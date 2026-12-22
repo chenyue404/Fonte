@@ -16,6 +16,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import app.fonte.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -40,16 +42,16 @@ fun DonatePrompt() {
     AlertDialog(
         onDismissRequest = { show = false },
         icon = { Icon(Icons.Beer, null) },
-        title = { Text("Enjoying Fonte?") },
-        text = { Text("Buy the dev a beer or send a few sats. Sats buy AI tokens for security reviews. Beer buys a happy dev.") },
+        title = { Text(stringResource(R.string.donate_title)) },
+        text = { Text(stringResource(R.string.donate_body)) },
         confirmButton = {
             Button(onClick = {
                 show = false
                 Donate.snooze(activity, Donate.AFTER_DONATE_DAYS)
                 openLink(activity, DONATE_URL)
-            }) { Text("Donate") }
+            }) { Text(stringResource(R.string.donate_button)) }
         },
-        dismissButton = { TextButton(onClick = { show = false }) { Text("Remind me in 3 months") } },
+        dismissButton = { TextButton(onClick = { show = false }) { Text(stringResource(R.string.donate_later)) } },
     )
 }
 

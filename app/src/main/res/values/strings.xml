@@ -1,4 +1,256 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Fonte</string>
+    <string name="app_name" translatable="false">Fonte</string>
+
+    <!-- Shared actions and labels -->
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_add">Add</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_paste">Paste</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_install">Install</string>
+    <string name="action_update">Update</string>
+    <string name="settings_title">Settings</string>
+    <string name="app_fallback">App</string>
+    <string name="not_checked">Not checked yet</string>
+    <string name="no_network">No network</string>
+    <string name="filter_error">Not a regular expression that Fonte can use</string>
+    <string name="option_prereleases">Include pre-releases</string>
+    <string name="option_auto_update">Update automatically</string>
+    <string name="option_apk_filter">APK name filter</string>
+
+    <!-- Task progress under an app -->
+    <string name="task_downloading_percent">Downloading %1$d%% of %2$s</string>
+    <string name="task_downloading_size">Downloading %1$s</string>
+    <string name="task_checking_percent">Checking the %1$s index %2$d%%</string>
+    <string name="task_checking">Checking the %1$s index</string>
+    <string name="task_installing">Installing…</string>
+    <string name="task_waiting">Installs when the app is not in use</string>
+
+    <!-- Home -->
+    <string name="home_checking">Checking…</string>
+    <string name="home_no_apps">No apps</string>
+    <plurals name="home_updates">
+        <item quantity="one">%d update</item>
+        <item quantity="other">%d updates</item>
+    </plurals>
+    <string name="home_up_to_date">Up to date</string>
+    <plurals name="home_apps">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
+    <string name="home_check_updates">Check for updates</string>
+    <string name="home_add_app">Add app</string>
+    <string name="home_section_updates">Updates</string>
+    <string name="home_section_installed">Installed</string>
+    <string name="home_section_not_installed">Not installed</string>
+    <string name="home_update_all">Update all</string>
+    <string name="home_added">Added %1$s</string>
+    <string name="home_permission_title">Allow Fonte to install apps</string>
+    <string name="home_permission_body">Android needs your consent once. Without it, Fonte can check for updates but not install them.</string>
+    <string name="home_permission_allow">Allow</string>
+    <string name="home_empty_title">No apps yet</string>
+    <string name="home_empty_body">Add apps from GitHub, GitLab, Codeberg, Forgejo, F-Droid, IzzyOnDroid or other F-Droid repos. Fonte keeps them up to date.</string>
+    <string name="home_import">Import from Obtainium</string>
+
+    <!-- Add sheet -->
+    <string name="add_description">A link to a repository on GitHub, GitLab, Codeberg or Forgejo, to an app on F-Droid or IzzyOnDroid, or to an F-Droid repo with its fingerprint.</string>
+    <string name="add_link_label">Link</string>
+    <string name="add_link_example" translatable="false">github.com/owner/repo</string>
+    <string name="add_filter_hint">A regular expression. ! in front: names that do not match.</string>
+    <string name="add_choose_by_name">Choose APKs by name</string>
+    <string name="add_choose_app">Choose an app</string>
+
+    <!-- Detail screen -->
+    <string name="detail_open_source">Open the source page</string>
+    <string name="detail_last_problem">Last problem</string>
+    <string name="detail_section_version">Version</string>
+    <string name="detail_installed">Installed</string>
+    <string name="detail_not_installed">Not installed</string>
+    <string name="detail_latest">Latest</string>
+    <string name="detail_not_found">Not found</string>
+    <string name="detail_source">Source</string>
+    <string name="detail_checked">Checked</string>
+    <string name="detail_never">Never</string>
+    <string name="detail_just_now">Just now</string>
+    <string name="detail_whats_new">What\'s new</string>
+    <string name="detail_collapse">Collapse</string>
+    <string name="detail_expand">Expand</string>
+    <string name="detail_section_options">Options</string>
+    <string name="detail_auto_update_sub">In the background, when the app is not in use</string>
+    <string name="detail_auto_update_off">Off in Settings</string>
+    <string name="detail_filter_auto">Automatic: the build for this device</string>
+    <string name="detail_section_security">Security</string>
+    <string name="detail_remove_from_fonte">Remove from Fonte</string>
+    <string name="detail_remove_title">Remove %1$s?</string>
+    <string name="detail_remove_body">Fonte stops checking this app and forgets its pinned certificate and options.</string>
+    <string name="detail_remove_uninstall">Also uninstall the app</string>
+    <string name="detail_check_now">Check now</string>
+    <string name="detail_update_to">Update to %1$s</string>
+    <string name="detail_install_version">Install %1$s</string>
+    <string name="detail_open">Open</string>
+    <string name="detail_uninstall">Uninstall</string>
+    <string name="detail_cert_title">Signing certificate (SHA-256)</string>
+    <string name="detail_cert_pinned">Pinned at the first install</string>
+    <string name="detail_cert_clip_label">Certificate</string>
+    <string name="detail_installed_by">Installed by</string>
+    <string name="detail_unknown">Unknown</string>
+    <string name="detail_filter_description">A regular expression that the APK\'s file name must match. ! in front: names that must not match. Empty: automatic.</string>
+
+    <!-- Settings -->
+    <string name="settings_check_background">Check in the background</string>
+    <string name="settings_check_every">Check every</string>
+    <string name="settings_hours">%1$d h</string>
+    <string name="settings_auto_install">Install automatically</string>
+    <string name="settings_auto_install_body">When the app is not in use. Unmetered: Wi-Fi and other networks with no data limit. Apps that another store installed ask once.</string>
+    <string name="settings_never">Never</string>
+    <string name="settings_unmetered">Unmetered</string>
+    <string name="settings_always">Always</string>
+    <string name="settings_token">Access token</string>
+    <string name="settings_token_refused">Refused by GitHub · tap to replace</string>
+    <string name="settings_token_set">Set · 5,000 requests an hour</string>
+    <string name="settings_token_unset">Not set · 60 requests an hour. Tap for a guide.</string>
+    <string name="settings_section_apps">Apps</string>
+    <string name="settings_import">Import</string>
+    <string name="settings_import_sub">From an Obtainium or Fonte export</string>
+    <string name="settings_export">Export</string>
+    <string name="settings_export_sub">The list, its options and the pinned certificates. No token.</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_about_title">Fonte %1$s</string>
+    <string name="settings_about_sub">No tracking, no analytics, no account. GPL-3.0.</string>
+    <string name="settings_section_support">Support</string>
+    <string name="settings_donate">Donate bitcoin</string>
+    <string name="settings_token_removed">Token removed</string>
+    <string name="settings_token_saved">Token saved</string>
+    <string name="settings_token_save_failed">Could not save the token</string>
+    <plurals name="settings_exported">
+        <item quantity="one">Exported %d app</item>
+        <item quantity="other">Exported %d apps</item>
+    </plurals>
+
+    <!-- GitHub token sheet -->
+    <string name="token_title">GitHub token</string>
+    <string name="token_intro">Optional. With a token, GitHub allows 5,000 requests an hour instead of 60; each check of an app is one. Apps in private repositories need a token.</string>
+    <string name="token_repos_title">Your apps on GitHub are in</string>
+    <string name="token_public">Public repos only</string>
+    <string name="token_private">Private repos too</string>
+    <string name="token_expiry_note">When the token expires, checks show \"GitHub refused the token\". Then make a new one.</string>
+    <string name="token_create" translatable="false">Create token on GitHub</string>
+    <string name="token_guide">GitHub\'s guide to tokens</string>
+    <string name="token_new">New token</string>
+    <string name="token_label">Token</string>
+    <string name="token_placeholder" translatable="false">github_pat_…</string>
+    <string name="token_supporting">Encrypted with a key in the phone\'s secure hardware. Sent only to api.github.com, with each check: GitHub links the checks to your account.</string>
+    <string name="token_remove">Remove token</string>
+    <string name="token_step_public_1">Tap *Create token on GitHub* and sign in. The name and the expiry (one year) are set.</string>
+    <string name="token_step_public_2">At *Repository access*, select *Public repositories*.</string>
+    <string name="token_step_public_3">Add no permissions. A token can always read public repositories.</string>
+    <string name="token_step_public_4">Tap *Generate token*. Copy the token and paste it below.</string>
+    <string name="token_step_private_1">Tap *Create token on GitHub* and sign in. The name, the expiry (one year) and the permission are set.</string>
+    <string name="token_step_private_2">At *Resource owner*, select the account or the organization that owns the repositories.</string>
+    <string name="token_step_private_3">At *Repository access*, select *Only select repositories*. Then select the repositories of your apps.</string>
+    <string name="token_step_private_4">At *Permissions*, *Contents* must be *Read-only*. GitHub adds *Metadata* (read-only). Add no other permissions.</string>
+    <string name="token_step_private_5">Tap *Generate token*. Copy the token and paste it below.</string>
+
+    <!-- Donation card -->
+    <string name="donate_title">Enjoying Fonte?</string>
+    <string name="donate_body">Buy the dev a beer or send a few sats. Sats buy AI tokens for security reviews. Beer buys a happy dev.</string>
+    <string name="donate_button">Donate</string>
+    <string name="donate_later">Remind me in 3 months</string>
+
+    <!-- Import result -->
+    <plurals name="import_done">
+        <item quantity="one">Imported %d app</item>
+        <item quantity="other">Imported %d apps</item>
+    </plurals>
+    <string name="import_known">%1$d in the list already</string>
+    <string name="import_skipped">%1$d from sources Fonte does not read</string>
+
+    <!-- Errors -->
+    <string name="err_add_failed">Could not add this app</string>
+    <string name="err_check_failed">Check failed</string>
+    <string name="err_import_failed">Import failed</string>
+    <string name="err_export_failed">Export failed</string>
+    <string name="err_export_open">Cannot open the file</string>
+    <string name="err_install_failed">Install failed</string>
+    <string name="err_bad_answer">The source sent an answer that Fonte cannot read</string>
+    <string name="err_in_list_already">%1$s is in the list already</string>
+    <string name="err_no_apk">No APK for this device in the recent releases</string>
+    <string name="err_repo_no_apps">This repo has no apps</string>
+    <string name="err_not_an_export">Not an Obtainium or Fonte export</string>
+    <string name="err_too_many_apps">More than %1$d apps in this file</string>
+    <string name="err_import_too_large">The file is larger than 2 MB</string>
+    <string name="err_pkg_mismatch">The APK is %1$s, not %2$s</string>
+    <string name="err_key_mismatch">Refused: the APK is signed with a different key than the pinned one</string>
+    <string name="err_not_in_index">Refused: the APK is not in the signed %1$s index</string>
+    <string name="err_no_release">No release to install</string>
+    <string name="err_sha_mismatch">Refused: the download does not match the published SHA-256</string>
+    <string name="err_invalid_apk">Not a valid signed APK</string>
+    <string name="err_no_apk_to_install">No APK to install</string>
+    <string name="err_no_build_for_cpu">No build for this device\'s processor (%1$s)</string>
+    <string name="err_blocked">Blocked by the system</string>
+    <string name="err_conflict">Conflicts with the installed app (other signing key?)</string>
+    <string name="err_incompatible">Not compatible with this device</string>
+    <string name="err_invalid">Invalid APK</string>
+    <string name="err_no_storage">Not enough storage</string>
+    <string name="err_answer_too_large">Answer too large</string>
+    <string name="err_timeout">Timed out</string>
+    <string name="err_insecure_redirect">Refused a redirect to an insecure address</string>
+    <string name="err_download_stalled">Download stalled</string>
+    <string name="err_server_http">Server answered HTTP %1$d</string>
+    <string name="err_file_too_large">File too large</string>
+    <string name="err_download_incomplete">Download incomplete</string>
+    <string name="err_too_many_redirects">Too many redirects</string>
+    <string name="err_https_only">Only https links are allowed</string>
+    <string name="err_net_host">Server not found</string>
+    <string name="err_net_offline">No internet connection</string>
+    <string name="err_net_timeout">Connection timed out</string>
+    <string name="err_net_refused">Connection refused</string>
+    <string name="err_net_lost">Connection lost</string>
+    <string name="err_net_changed">The network changed</string>
+    <string name="err_net_unreachable">Server unreachable</string>
+    <string name="err_net_generic">Network error</string>
+    <string name="err_choose_app">Choose an app of this repo</string>
+    <string name="err_unsupported_link">Not a GitHub, GitLab, Codeberg, Forgejo, F-Droid, IzzyOnDroid or F-Droid repo link</string>
+    <string name="err_no_forge">%1$s runs no GitLab, Forgejo or Gitea that Fonte can read. For an F-Droid repo, use its link with the fingerprint.</string>
+    <string name="err_http_not_found">Not found on %1$s</string>
+    <string name="err_http_signin">%1$s needs a sign-in, which Fonte does not support</string>
+    <string name="err_http_refused">%1$s refused the request (HTTP %2$d)</string>
+    <string name="err_http_unavailable">%1$s is unavailable (HTTP %2$d)</string>
+    <string name="err_http_answered">%1$s answered HTTP %2$d</string>
+    <string name="err_github_not_found">Not found on GitHub. A private repository needs a token in Settings.</string>
+    <string name="err_github_not_found_private">Not found on GitHub. For a private repository, the token needs read access to Contents.</string>
+    <string name="err_github_limit">GitHub limit reached until %1$s. A token in Settings raises it.</string>
+    <string name="err_no_project_id">%1$s sent no project ID</string>
+    <string name="err_index_http">%1$s index: HTTP %2$d</string>
+    <string name="err_index_bad_signature">Refused: the %1$s index has a bad signature</string>
+    <string name="err_index_mismatch">Refused: the %1$s index does not match its signature</string>
+    <string name="err_index_keep">Could not keep the %1$s index</string>
+    <string name="err_index_no_entry">No entry.json in entry.jar</string>
+    <string name="err_index_entry_too_large">entry.json is too large</string>
+    <string name="err_index_invalid">entry.jar names no valid index</string>
+    <string name="msg_app_error">%1$s: %2$s</string>
+    <string name="msg_up_to_date">%1$s is up to date</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_updates">Available updates</string>
+    <string name="notif_channel_prompts">Install requests</string>
+    <string name="notif_channel_installed">Installed updates</string>
+    <string name="notif_channel_downloads">Downloads</string>
+    <string name="notif_channel_token">GitHub token</string>
+    <string name="notif_update_one">Update for %1$s</string>
+    <plurals name="notif_updates">
+        <item quantity="one">%d update</item>
+        <item quantity="other">%d updates</item>
+    </plurals>
+    <string name="notif_token_title">GitHub refused the token</string>
+    <string name="notif_token_text">Checks go on without it, at 60 requests an hour. Replace it in Settings.</string>
+    <string name="notif_confirm">Tap to install %1$s</string>
+    <string name="notif_installed_title">Updated</string>
+    <string name="notif_download_installing">Installing</string>
+    <string name="notif_downloading_percent">Downloading %1$d%%</string>
+    <string name="notif_downloading">Downloading</string>
+    <string name="notif_download_title">Download</string>
 </resources>
