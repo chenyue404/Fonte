@@ -19,6 +19,10 @@ Google Play Services.
 
 ## About
 
+This repository is a fork of [Turtlecute33/Fonte](https://github.com/Turtlecute33/Fonte). The
+upstream project is the original work; this fork changes only the details listed under
+[Changes in this fork](#changes-in-this-fork).
+
 Fonte keeps the apps that you install from outside an app store up to date. Give it a link to a
 repository or an app page. Fonte finds the latest release, picks the APK for your phone, checks it
 and installs it.
@@ -26,6 +30,19 @@ and installs it.
 It is an alternative to Obtainium, with fewer features and a smaller attack surface, and it imports
 your Obtainium list. Fonte has no native code, no WebView and no dynamic code loading. It is made to
 run on GrapheneOS with "Restrict dynamic code loading" (memory and storage) on.
+
+## Changes in this fork
+
+- **Floating windows stay visible**: Fonte no longer hides the windows that other apps draw over it
+  (for example a note, translation or calculator overlay), so they do not disappear while Fonte is
+  open (upstream issue #13). Settings › Security has a switch that turns the old behavior back on:
+  it is on by default, so other apps' overlays stay visible.
+- **Simplified Chinese**: the whole UI, the notifications and the error messages are translated.
+  The language follows the system setting (English or Simplified Chinese).
+- **Debug builds are separate**: a debug build has the application id `app.fonte.debug` and the
+  label "Fonte Debug", so it installs beside a release build.
+- **Simpler Settings**: the Support group (donations and the developer's social links) is removed.
+  The About row (app name and version) opens this fork's GitHub page.
 
 ## Features
 
@@ -109,10 +126,9 @@ And also:
 - No backups: the app list and settings stay out of cloud backup and device transfer.
 - Fonte reads the installed version of each app in your list (Android permission "query all
   packages"). This information stays on the phone.
-- Settings › Support has links to donate and to the developer on X and Nostr. They open in your
-  browser. The app itself does not connect to these hosts.
 - A small donation card shows when you open the app: first 7 days after the install, then at most
-  once each 3 months. It sends no notification and makes no request.
+  once each 3 months. It opens the donation page in your browser; the app itself does not connect
+  to that host. It sends no notification and makes no request.
 
 ## Download
 
