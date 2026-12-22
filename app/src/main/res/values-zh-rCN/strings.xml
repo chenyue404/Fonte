@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 通用操作与标签 -->
+    <string name="action_back">返回</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_save">保存</string>
+    <string name="action_add">添加</string>
+    <string name="action_copy">复制</string>
+    <string name="action_paste">粘贴</string>
+    <string name="action_remove">移除</string>
+    <string name="action_install">安装</string>
+    <string name="action_update">更新</string>
+    <string name="settings_title">设置</string>
+    <string name="app_fallback">应用</string>
+    <string name="not_checked">尚未检查</string>
+    <string name="no_network">没有网络连接</string>
+    <string name="filter_error">不是 Fonte 能使用的正则表达式</string>
+    <string name="option_prereleases">包含预发布版本</string>
+    <string name="option_auto_update">自动更新</string>
+    <string name="option_apk_filter">APK 名称筛选</string>
+
+    <!-- 应用下方的任务进度 -->
+    <string name="task_downloading_percent">正在下载 %1$d%%（共 %2$s）</string>
+    <string name="task_downloading_size">正在下载 %1$s</string>
+    <string name="task_checking_percent">正在检查 %1$s 索引 %2$d%%</string>
+    <string name="task_checking">正在检查 %1$s 索引</string>
+    <string name="task_installing">正在安装…</string>
+    <string name="task_waiting">应用不在使用时会自动安装</string>
+
+    <!-- 首页 -->
+    <string name="home_checking">正在检查…</string>
+    <string name="home_no_apps">没有应用</string>
+    <plurals name="home_updates">
+        <item quantity="other">%d 个更新</item>
+    </plurals>
+    <string name="home_up_to_date">已是最新</string>
+    <plurals name="home_apps">
+        <item quantity="other">%d 个应用</item>
+    </plurals>
+    <string name="home_check_updates">检查更新</string>
+    <string name="home_add_app">添加应用</string>
+    <string name="home_section_updates">有更新</string>
+    <string name="home_section_installed">已安装</string>
+    <string name="home_section_not_installed">未安装</string>
+    <string name="home_update_all">全部更新</string>
+    <string name="home_added">已添加 %1$s</string>
+    <string name="home_permission_title">允许 Fonte 安装应用</string>
+    <string name="home_permission_body">Android 需要你授权一次。没有这个权限，Fonte 可以检查更新，但无法安装应用。</string>
+    <string name="home_permission_allow">允许</string>
+    <string name="home_empty_title">还没有应用</string>
+    <string name="home_empty_body">添加来自 GitHub、GitLab、Codeberg、Forgejo、F-Droid、IzzyOnDroid 或其他 F-Droid 仓库的应用，Fonte 会帮你保持更新。</string>
+    <string name="home_import">从 Obtainium 导入</string>
+
+    <!-- 添加面板 -->
+    <string name="add_description">可以粘贴 GitHub、GitLab、Codeberg 或 Forgejo 的仓库链接，F-Droid 或 IzzyOnDroid 的应用链接，或者带指纹的 F-Droid 仓库链接。</string>
+    <string name="add_link_label">链接</string>
+    <string name="add_filter_hint">正则表达式。开头加 ! 表示名称不能匹配。</string>
+    <string name="add_choose_by_name">按名称选择 APK</string>
+    <string name="add_choose_app">选择应用</string>
+
+    <!-- 应用详情 -->
+    <string name="detail_open_source">打开来源页面</string>
+    <string name="detail_last_problem">最近的问题</string>
+    <string name="detail_section_version">版本</string>
+    <string name="detail_installed">已安装</string>
+    <string name="detail_not_installed">未安装</string>
+    <string name="detail_latest">最新版本</string>
+    <string name="detail_not_found">未找到</string>
+    <string name="detail_source">来源</string>
+    <string name="detail_checked">上次检查</string>
+    <string name="detail_never">从未</string>
+    <string name="detail_just_now">刚刚</string>
+    <string name="detail_whats_new">更新内容</string>
+    <string name="detail_collapse">收起</string>
+    <string name="detail_expand">展开</string>
+    <string name="detail_section_options">选项</string>
+    <string name="detail_auto_update_sub">应用不在使用时在后台更新</string>
+    <string name="detail_auto_update_off">已在设置中关闭</string>
+    <string name="detail_filter_auto">自动：适合此设备的构建版本</string>
+    <string name="detail_section_security">安全</string>
+    <string name="detail_remove_from_fonte">从 Fonte 移除</string>
+    <string name="detail_remove_title">移除 %1$s？</string>
+    <string name="detail_remove_body">Fonte 会停止检查这个应用，并删除已固定的证书和选项。</string>
+    <string name="detail_remove_uninstall">同时卸载该应用</string>
+    <string name="detail_check_now">立即检查</string>
+    <string name="detail_update_to">更新到 %1$s</string>
+    <string name="detail_install_version">安装 %1$s</string>
+    <string name="detail_open">打开</string>
+    <string name="detail_uninstall">卸载</string>
+    <string name="detail_cert_title">签名证书（SHA-256）</string>
+    <string name="detail_cert_pinned">在首次安装时固定</string>
+    <string name="detail_cert_clip_label">证书</string>
+    <string name="detail_installed_by">安装者</string>
+    <string name="detail_unknown">未知</string>
+    <string name="detail_filter_description">匹配 APK 文件名的正则表达式。开头加 ! 表示文件名不能匹配。留空则自动选择。</string>
+
+    <!-- 设置 -->
+    <string name="settings_check_background">在后台检查</string>
+    <string name="settings_check_every">检查间隔</string>
+    <string name="settings_hours">%1$d 小时</string>
+    <string name="settings_auto_install">自动安装</string>
+    <string name="settings_auto_install_body">应用不在使用时安装。不限流量指 Wi-Fi 和其他没有流量限制的网络。由其他应用商店安装的应用会先询问一次。</string>
+    <string name="settings_never">从不</string>
+    <string name="settings_unmetered">不限流量</string>
+    <string name="settings_always">始终</string>
+    <string name="settings_token">访问令牌</string>
+    <string name="settings_token_refused">已被 GitHub 拒绝 · 点按更换</string>
+    <string name="settings_token_set">已设置 · 每小时 5,000 次请求</string>
+    <string name="settings_token_unset">未设置 · 每小时 60 次请求。点按查看指南。</string>
+    <string name="settings_section_apps">应用</string>
+    <string name="settings_import">导入</string>
+    <string name="settings_import_sub">从 Obtainium 或 Fonte 的导出文件导入</string>
+    <string name="settings_export">导出</string>
+    <string name="settings_export_sub">应用列表、选项和已固定的证书。不包含令牌。</string>
+    <string name="settings_section_about">关于</string>
+    <string name="settings_about_title">Fonte %1$s</string>
+    <string name="settings_about_sub">无追踪、无统计分析、无账号。GPL-3.0。</string>
+    <string name="settings_section_support">支持</string>
+    <string name="settings_donate">捐赠比特币</string>
+    <string name="settings_token_removed">已移除令牌</string>
+    <string name="settings_token_saved">已保存令牌</string>
+    <string name="settings_token_save_failed">无法保存令牌</string>
+    <plurals name="settings_exported">
+        <item quantity="other">已导出 %d 个应用</item>
+    </plurals>
+
+    <!-- GitHub 令牌面板 -->
+    <string name="token_title">GitHub 令牌</string>
+    <string name="token_intro">可选。使用令牌后，GitHub 允许每小时 5,000 次请求（不使用为 60 次），检查一个应用算一次请求。私有仓库里的应用需要使用令牌。</string>
+    <string name="token_repos_title">你的应用所在的 GitHub 仓库是</string>
+    <string name="token_public">仅公开仓库</string>
+    <string name="token_private">包含私有仓库</string>
+    <string name="token_expiry_note">令牌过期后，检查时会显示“GitHub 拒绝了令牌”，届时请重新创建一个。</string>
+    <string name="token_guide">GitHub 令牌指南</string>
+    <string name="token_new">新令牌</string>
+    <string name="token_label">令牌</string>
+    <string name="token_supporting">使用手机安全硬件中的密钥加密。仅在每次检查时发送给 api.github.com：GitHub 会把这些检查关联到你的账号。</string>
+    <string name="token_remove">移除令牌</string>
+    <string name="token_step_public_1">点按 *Create token on GitHub* 并登录。名称和有效期（一年）已经填好。</string>
+    <string name="token_step_public_2">在 *Repository access* 处选择 *Public repositories*。</string>
+    <string name="token_step_public_3">不需要添加任何权限。令牌始终可以读取公开仓库。</string>
+    <string name="token_step_public_4">点按 *Generate token*。复制生成的令牌并粘贴到下方。</string>
+    <string name="token_step_private_1">点按 *Create token on GitHub* 并登录。名称、有效期（一年）和权限已经填好。</string>
+    <string name="token_step_private_2">在 *Resource owner* 处选择拥有这些仓库的账号或组织。</string>
+    <string name="token_step_private_3">在 *Repository access* 处选择 *Only select repositories*，然后选择你应用所在的仓库。</string>
+    <string name="token_step_private_4">在 *Permissions* 下，*Contents* 必须设为 *Read-only*。GitHub 会自动加上 *Metadata*（只读）。不要添加其他权限。</string>
+    <string name="token_step_private_5">点按 *Generate token*。复制生成的令牌并粘贴到下方。</string>
+
+    <!-- 捐赠卡片 -->
+    <string name="donate_title">喜欢用 Fonte 吗？</string>
+    <string name="donate_body">请开发者喝杯啤酒，或者发送一点 sats。sats 会用来购买安全审查所需的 AI 用量，啤酒则换来一个开心的开发者。</string>
+    <string name="donate_button">捐赠</string>
+    <string name="donate_later">3 个月后再提醒我</string>
+
+    <!-- 导入结果 -->
+    <plurals name="import_done">
+        <item quantity="other">已导入 %d 个应用</item>
+    </plurals>
+    <string name="import_known">其中 %1$d 个已在列表中</string>
+    <string name="import_skipped">%1$d 个来自 Fonte 不支持的来源</string>
+
+    <!-- 错误 -->
+    <string name="err_add_failed">无法添加这个应用</string>
+    <string name="err_check_failed">检查失败</string>
+    <string name="err_import_failed">导入失败</string>
+    <string name="err_export_failed">导出失败</string>
+    <string name="err_export_open">无法打开文件</string>
+    <string name="err_install_failed">安装失败</string>
+    <string name="err_bad_answer">来源返回了 Fonte 无法解析的内容</string>
+    <string name="err_in_list_already">%1$s 已在列表中</string>
+    <string name="err_no_apk">最近的发布版本中没有适合此设备的 APK</string>
+    <string name="err_repo_no_apps">这个仓库里没有应用</string>
+    <string name="err_not_an_export">不是 Obtainium 或 Fonte 的导出文件</string>
+    <string name="err_too_many_apps">文件里的应用超过 %1$d 个</string>
+    <string name="err_import_too_large">文件超过 2 MB</string>
+    <string name="err_pkg_mismatch">这个 APK 的包名是 %1$s，不是 %2$s</string>
+    <string name="err_key_mismatch">已拒绝：这个 APK 的签名密钥与已固定的证书不同</string>
+    <string name="err_not_in_index">已拒绝：这个 APK 不在经过签名的 %1$s 索引中</string>
+    <string name="err_no_release">没有可安装的发布版本</string>
+    <string name="err_sha_mismatch">已拒绝：下载内容与公布的 SHA-256 不一致</string>
+    <string name="err_invalid_apk">不是有效的已签名 APK</string>
+    <string name="err_no_apk_to_install">没有可安装的 APK</string>
+    <string name="err_no_build_for_cpu">没有适合此设备处理器（%1$s）的构建版本</string>
+    <string name="err_blocked">已被系统阻止</string>
+    <string name="err_conflict">与已安装的应用冲突（签名密钥不同？）</string>
+    <string name="err_incompatible">与此设备不兼容</string>
+    <string name="err_invalid">APK 无效</string>
+    <string name="err_no_storage">存储空间不足</string>
+    <string name="err_answer_too_large">返回内容过大</string>
+    <string name="err_timeout">请求超时</string>
+    <string name="err_insecure_redirect">已拒绝跳转到不安全的地址</string>
+    <string name="err_download_stalled">下载已停滞</string>
+    <string name="err_server_http">服务器返回 HTTP %1$d</string>
+    <string name="err_file_too_large">文件过大</string>
+    <string name="err_download_incomplete">下载不完整</string>
+    <string name="err_too_many_redirects">重定向次数过多</string>
+    <string name="err_https_only">只允许 https 链接</string>
+    <string name="err_net_host">找不到服务器</string>
+    <string name="err_net_offline">没有网络连接</string>
+    <string name="err_net_timeout">连接超时</string>
+    <string name="err_net_refused">连接被拒绝</string>
+    <string name="err_net_lost">连接已断开</string>
+    <string name="err_net_changed">网络已切换</string>
+    <string name="err_net_unreachable">无法连接到服务器</string>
+    <string name="err_net_generic">网络错误</string>
+    <string name="err_choose_app">请选择这个仓库里的某个应用</string>
+    <string name="err_unsupported_link">不是受支持的链接：需要 GitHub、GitLab、Codeberg、Forgejo、F-Droid、IzzyOnDroid 或 F-Droid 仓库链接</string>
+    <string name="err_no_forge">%1$s 上没有 Fonte 能读取的 GitLab、Forgejo 或 Gitea。如果是 F-Droid 仓库，请使用带指纹的链接。</string>
+    <string name="err_http_not_found">在 %1$s 上未找到</string>
+    <string name="err_http_signin">%1$s 需要登录，而 Fonte 不支持登录</string>
+    <string name="err_http_refused">%1$s 拒绝了请求（HTTP %2$d）</string>
+    <string name="err_http_unavailable">%1$s 暂时不可用（HTTP %2$d）</string>
+    <string name="err_http_answered">%1$s 返回了 HTTP %2$d</string>
+    <string name="err_github_not_found">在 GitHub 上未找到。私有仓库需要在设置中填写令牌。</string>
+    <string name="err_github_not_found_private">在 GitHub 上未找到。如果是私有仓库，令牌需要具有 Contents 的读取权限。</string>
+    <string name="err_github_limit">GitHub 访问限额已用完，%1$s 后恢复。在设置中填写令牌可以提高限额。</string>
+    <string name="err_no_project_id">%1$s 没有返回项目 ID</string>
+    <string name="err_index_http">%1$s 索引：HTTP %2$d</string>
+    <string name="err_index_bad_signature">已拒绝：%1$s 索引的签名无效</string>
+    <string name="err_index_mismatch">已拒绝：%1$s 索引与其签名不一致</string>
+    <string name="err_index_keep">无法保存 %1$s 索引</string>
+    <string name="err_index_no_entry">entry.jar 中没有 entry.json</string>
+    <string name="err_index_entry_too_large">entry.json 过大</string>
+    <string name="err_index_invalid">entry.jar 中没有有效的索引</string>
+    <string name="msg_app_error">%1$s：%2$s</string>
+    <string name="msg_up_to_date">%1$s 已是最新版本</string>
+
+    <!-- 通知 -->
+    <string name="notif_channel_updates">可用更新</string>
+    <string name="notif_channel_prompts">安装请求</string>
+    <string name="notif_channel_installed">已安装的更新</string>
+    <string name="notif_channel_downloads">下载</string>
+    <string name="notif_channel_token">GitHub 令牌</string>
+    <string name="notif_update_one">%1$s 有可用更新</string>
+    <plurals name="notif_updates">
+        <item quantity="other">%d 个应用有可用更新</item>
+    </plurals>
+    <string name="notif_token_title">GitHub 拒绝了令牌</string>
+    <string name="notif_token_text">不使用令牌时检查会继续进行，每小时 60 次请求。请在设置中更换令牌。</string>
+    <string name="notif_confirm">点按以安装 %1$s</string>
+    <string name="notif_installed_title">已更新</string>
+    <string name="notif_download_installing">正在安装</string>
+    <string name="notif_downloading_percent">正在下载 %1$d%%</string>
+    <string name="notif_downloading">正在下载</string>
+    <string name="notif_download_title">下载</string>
+</resources>

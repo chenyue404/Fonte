@@ -59,8 +59,8 @@ android {
     }
 
     androidResources {
-        // The UI is English only. Do not ship the library translations, so that all text is in English.
-        localeFilters += "en"
+        // English and Simplified Chinese, for the app and for the Compose and Material texts it shows.
+        localeFilters += listOf("en", "zh-rCN")
     }
 
     packaging {

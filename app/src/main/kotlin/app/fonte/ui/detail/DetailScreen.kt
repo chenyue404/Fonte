@@ -1,5 +1,6 @@
 package app.fonte.ui.detail
 
+import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Uri
@@ -48,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
@@ -57,12 +59,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.fonte.Library
+import app.fonte.R
 import app.fonte.Row
 import app.fonte.app
 import app.fonte.install.Installer
 import app.fonte.source.Apks
 import app.fonte.ui.AppIcon
-import app.fonte.ui.FILTER_ERROR
 import app.fonte.ui.Bar
 import app.fonte.ui.GroupItem
 import app.fonte.ui.Icons
@@ -103,7 +105,7 @@ fun DetailScreen(id: String, nav: Navigator) {
         topBar = {
             Bar("", onBack = nav::back) {
                 IconButton(onClick = { openLink(context, t.latest?.page ?: t.source.webUrl) }) {
-                    Icon(Icons.OpenInNew, contentDescription = "Open the source page")
+                    Icon(Icons.OpenInNew, contentDescription = stringResource(R.string.detail_open_source))
                 }
             }
         },
@@ -120,38 +122,42 @@ fun DetailScreen(id: String, nav: Navigator) {
             t.problem?.let { error ->
                 item {
                     GroupItem(0, 1, Modifier.padding(top = 16.dp)) {
-                        ItemRow("Last problem", error, subtitleColor = MaterialTheme.colorScheme.error, subtitleLines = 4)
+                        ItemRow(stringResource(R.string.detail_last_problem), error, subtitleColor = MaterialTheme.colorScheme.error, subtitleLines = 4)
                     }
                 }
             }
 
-            item { SectionTitle("Version") }
+            item { SectionTitle(stringResource(R.string.detail_section_version)) }
             item {
                 val latest = t.latest
                 val installed = row.installed
                 val items = buildList {
-                    add("Installed" to (installed?.let { "${it.versionName} (${it.versionCode})" } ?: "Not installed"))
-                    add("Latest" to (latest?.let { r -> r.version + (r.date?.let { " · " + ago(it) } ?: "") } ?: if (t.checkedAt == 0L) "Not checked yet" else "Not found"))
-                    add("Source" to "${t.source.label} · ${t.source.path}")
-                    add("Checked" to if (t.checkedAt > 0) ago(t.checkedAt) else "Never")
+                    add(stringResource(R.string.detail_installed) to (installed?.let { "${it.versionName} (${it.versionCode})" } ?: stringResource(R.string.detail_not_installed)))
+                    add(
+                        stringResource(R.string.detail_latest) to (latest?.let { r -> r.version + (r.date?.let { " · " + ago(context, it) } ?: "") }
+                            ?: if (t.checkedAt == 0L) stringResource(R.string.not_checked) else stringResource(R.string.detail_not_found)),
+                    )
+                    add(stringResource(R.string.detail_source) to "${t.source.label} · ${t.source.path}")
+                    add(stringResource(R.string.detail_checked) to if (t.checkedAt > 0) ago(context, t.checkedAt) else stringResource(R.string.detail_never))
                 }
                 Column {
                     items.forEachIndexed { i, (k, v) ->
-                        GroupItem(i, items.size) { ItemRow(k, v) { if (k == "Checked") CheckNow(id, snackbar) } }
+                        GroupItem(i, items.size) { ItemRow(k, v) { if (i == items.lastIndex) CheckNow(id, snackbar) } }
                     }
                 }
             }
 
             val notes = t.latest?.notes.orEmpty()
             if (notes.isNotEmpty()) {
-                item { SectionTitle("What's new") }
+                item { SectionTitle(stringResource(R.string.detail_whats_new)) }
                 item {
                     // Only a cut text opens. The click label tells TalkBack what a tap does.
                     var cut by remember(notes) { mutableStateOf(false) }
                     val opens = cut || allNotes
+                    val clickLabel = stringResource(if (allNotes) R.string.detail_collapse else R.string.detail_expand)
                     GroupItem(
                         0, 1,
-                        if (opens) Modifier.semantics { onClick(if (allNotes) "Collapse" else "Expand") { allNotes = !allNotes; true } } else Modifier,
+                        if (opens) Modifier.semantics { onClick(clickLabel) { allNotes = !allNotes; true } } else Modifier,
                         onClick = if (opens) ({ allNotes = !allNotes }) else null,
                     ) {
                         Text(
@@ -167,35 +173,35 @@ fun DetailScreen(id: String, nav: Navigator) {
             }
 
             // The app scope: the check after an option change runs on when the screen goes.
-            item { SectionTitle("Options") }
+            item { SectionTitle(stringResource(R.string.detail_section_options)) }
             item {
                 // An F-Droid repo gives the APK for this device: there is no file name to choose by.
                 val filters = t.source.packageName == null
                 val count = if (filters) 3 else 2
                 Column {
-                    SwitchItem(0, count, "Include pre-releases", t.prerelease, { v -> app.scope.launch { app.library.setOptions(id, v, t.apkFilter, t.autoUpdate) } })
+                    SwitchItem(0, count, stringResource(R.string.option_prereleases), t.prerelease, { v -> app.scope.launch { app.library.setOptions(id, v, t.apkFilter, t.autoUpdate) } })
                     // The per-app switch can only block: an automatic install also needs both global settings.
                     val allowed = data.settings.background && data.settings.autoInstall
                     SwitchItem(
-                        1, count, "Update automatically", t.autoUpdate,
+                        1, count, stringResource(R.string.option_auto_update), t.autoUpdate,
                         { v -> app.scope.launch { app.library.setOptions(id, t.prerelease, t.apkFilter, v) } },
-                        subtitle = if (allowed) "In the background, when the app is not in use" else "Off in Settings",
+                        subtitle = if (allowed) stringResource(R.string.detail_auto_update_sub) else stringResource(R.string.detail_auto_update_off),
                         enabled = allowed,
                     )
                     if (filters) GroupItem(2, count, onClick = { editingFilter = true }) {
-                        ItemRow("APK name filter", t.apkFilter.ifEmpty { "Automatic: the build for this device" })
+                        ItemRow(stringResource(R.string.option_apk_filter), t.apkFilter.ifEmpty { stringResource(R.string.detail_filter_auto) })
                     }
                 }
             }
 
-            item { SectionTitle("Security") }
+            item { SectionTitle(stringResource(R.string.detail_section_security)) }
             item { Security(row) }
 
             // Fonte's own entry stays: it is how Fonte updates itself.
             if (!Library.isSelf(t)) item {
                 Row(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.Center) {
                     TextButton(onClick = { removing = true }) {
-                        Text("Remove from Fonte", color = MaterialTheme.colorScheme.error)
+                        Text(stringResource(R.string.detail_remove_from_fonte), color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
@@ -210,10 +216,10 @@ fun DetailScreen(id: String, nav: Navigator) {
         var uninstall by rememberSaveable { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { removing = false },
-            title = { Text("Remove ${t.name}?") },
+            title = { Text(stringResource(R.string.detail_remove_title, t.name)) },
             text = {
                 Column {
-                    Text("Fonte stops checking this app and forgets its pinned certificate and options.")
+                    Text(stringResource(R.string.detail_remove_body))
                     if (row.installed != null) {
                         // One tap target and one TalkBack stop for the label and the box.
                         // With onCheckedChange = null the box loses its 48 dp size. The padding and the gap keep the old layout.
@@ -223,7 +229,7 @@ fun DetailScreen(id: String, nav: Navigator) {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Checkbox(checked = uninstall, onCheckedChange = null)
-                            Text("Also uninstall the app")
+                            Text(stringResource(R.string.detail_remove_uninstall))
                         }
                     }
                 }
@@ -237,15 +243,15 @@ fun DetailScreen(id: String, nav: Navigator) {
                         runCatching { context.startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", pkg, null))) }
                     }
                     app.library.remove(id)
-                }) { Text("Remove") }
+                }) { Text(stringResource(R.string.action_remove)) }
             },
-            dismissButton = { TextButton(onClick = { removing = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { removing = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }
 
-private fun ago(time: Long): String =
-    if (System.currentTimeMillis() - time < DateUtils.MINUTE_IN_MILLIS) "Just now" else DateUtils.getRelativeTimeSpanString(time).toString()
+private fun ago(context: Context, time: Long): String =
+    if (System.currentTimeMillis() - time < DateUtils.MINUTE_IN_MILLIS) context.getString(R.string.detail_just_now) else DateUtils.getRelativeTimeSpanString(time).toString()
 
 @Composable
 private fun Header(row: Row) {
@@ -270,15 +276,16 @@ private fun CheckNow(id: String, snackbar: SnackbarHostState) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
+    val noNetwork = stringResource(R.string.no_network)
     TextButton(enabled = !busy, onClick = {
         if (context.getSystemService(ConnectivityManager::class.java).activeNetwork == null) {
-            scope.launch { snackbar.showSnackbar("No network") }
+            scope.launch { snackbar.showSnackbar(noNetwork) }
         } else {
             busy = true
             // The app scope: the check runs on when the screen goes.
             context.app.scope.launch { try { context.app.library.check(id) } finally { busy = false } }
         }
-    }) { Text("Check now") }
+    }) { Text(stringResource(R.string.detail_check_now)) }
 }
 
 @Composable
@@ -327,24 +334,24 @@ private fun Actions(row: Row) {
                     onClick = { haptic.confirm(); app.installer.start(t.id) },
                     shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.weight(1f).height(56.dp),
-                ) { Text("Update to ${latest.version}", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                ) { Text(stringResource(R.string.detail_update_to, latest.version), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 installed == null && latest != null -> Button(
                     onClick = { haptic.confirm(); app.installer.start(t.id) },
                     shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.weight(1f).height(56.dp),
-                ) { Text("Install ${latest.version}", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                ) { Text(stringResource(R.string.detail_install_version, latest.version), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 launch != null -> FilledTonalButton(
                     onClick = { runCatching { context.startActivity(launch) } },
                     shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.weight(1f).height(56.dp),
-                ) { Text("Open") }
+                ) { Text(stringResource(R.string.detail_open)) }
             }
             if (installed != null) {
                 OutlinedButton(
                     onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", installed.pkg, null))) } },
                     shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.height(56.dp),
-                ) { Text("Uninstall") }
+                ) { Text(stringResource(R.string.detail_uninstall)) }
             }
         }
     }
@@ -361,19 +368,22 @@ private fun Security(row: Row) {
         }
     }
     val count = if (row.installed != null) 2 else 1
+    val certLabel = stringResource(R.string.detail_cert_clip_label)
     Column {
         GroupItem(0, count) {
             ItemRow(
-                "Signing certificate (SHA-256)",
+                stringResource(R.string.detail_cert_title),
                 cert?.split(',')?.joinToString("\n\n") { c -> c.uppercase().chunked(16).joinToString("\n") { it.chunked(2).joinToString(":") } }
-                    ?: "Pinned at the first install",
+                    ?: stringResource(R.string.detail_cert_pinned),
                 subtitleLines = 8,
                 mono = cert != null,
             ) {
-                if (cert != null) IconButton(onClick = { copy(context, "Certificate", cert) }) { Icon(Icons.Copy, contentDescription = "Copy") }
+                if (cert != null) IconButton(onClick = { copy(context, certLabel, cert) }) {
+                    Icon(Icons.Copy, contentDescription = stringResource(R.string.action_copy))
+                }
             }
         }
-        if (row.installed != null) GroupItem(1, count) { ItemRow("Installed by", installer ?: "Unknown") }
+        if (row.installed != null) GroupItem(1, count) { ItemRow(stringResource(R.string.detail_installed_by), installer ?: stringResource(R.string.detail_unknown)) }
     }
 }
 
@@ -383,24 +393,24 @@ private fun FilterDialog(current: String, onDismiss: () -> Unit, onSave: (String
     val usable = remember(value) { Apks.usable(value) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("APK name filter") },
+        title = { Text(stringResource(R.string.option_apk_filter)) },
         text = {
             Column {
-                Text("A regular expression that the APK's file name must match. ! in front: names that must not match. Empty: automatic.")
+                Text(stringResource(R.string.detail_filter_description))
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = value,
                     onValueChange = { value = it },
                     isError = !usable,
-                    supportingText = if (usable) null else ({ Text(FILTER_ERROR) }),
+                    supportingText = if (usable) null else ({ Text(stringResource(R.string.filter_error)) }),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(value) }, enabled = usable) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = { onSave(value) }, enabled = usable) { Text(stringResource(R.string.action_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
 

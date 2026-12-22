@@ -27,7 +27,6 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.json.JSONException
-import java.io.IOException
 
 /** The tracked apps: add, check, change, remove, import and export. */
 class Library(private val store: Store, private val packages: Packages, private val ctx: Ctx) {
@@ -69,7 +68,7 @@ class Library(private val store: Store, private val packages: Packages, private 
                         latest = c.release,
                         etag = c.etag.takeIf { c.release != null },
                         checkedAt = now,
-                        error = if (c.release == null) NO_APK else null,
+                        error = if (c.release == null) Text.get(R.string.err_no_apk) else null,
                         installError = installErrorAfter(it, c.release),
                     )
                 }
@@ -78,7 +77,7 @@ class Library(private val store: Store, private val packages: Packages, private 
             throw e
         } catch (e: Exception) {
             Log.d(TAG, "Check ${app.id} failed", e)
-            store.updateApp(id) { it.copy(checkedAt = now, error = userText(e, "Check failed")) }
+            store.updateApp(id) { it.copy(checkedAt = now, error = userText(e, R.string.err_check_failed)) }
         }
     }
 
@@ -103,10 +102,10 @@ class Library(private val store: Store, private val packages: Packages, private 
             return@withContext apps.singleOrNull()?.let { add(it.link, prerelease, filter, it.name) } ?: Added.Choose(apps)
         }
         val source = Sources.resolve(link, ctx)
-        store.app(source.id)?.let { throw IOException("${it.name} is in the list already") }
+        store.app(source.id)?.let { throw UserError(R.string.err_in_list_already, it.name) }
         val draft = newApp(source, null, name, prerelease, filter, true, null)
         val found = Sources.check(draft, ctx) as? Check.Found
-        val release = found?.release ?: throw IOException(NO_APK)
+        val release = found?.release ?: throw UserError(R.string.err_no_apk)
         val app = draft.copy(latest = release, etag = found.etag, checkedAt = System.currentTimeMillis())
         store.update { d -> if (d.apps.any { it.id == app.id }) d else d.copy(apps = d.apps + app) }
         Added.App(app)
@@ -118,7 +117,7 @@ class Library(private val store: Store, private val packages: Packages, private 
         // A key that is no package name gives a link that names no app: add() would call itself until the stack
         // overflows (review T-H1).
         val apps = ctx.index.read(repo.address, index, repo.host) { RepoIndex.apps(it) }.filterKeys(Links::isPackageName)
-        if (apps.isEmpty()) throw IOException("This repo has no apps")
+        if (apps.isEmpty()) throw UserError(R.string.err_repo_no_apps)
         return apps.map { (pkg, name) -> Choice(repo.source(pkg).webUrl, name, pkg) }.sortedBy { it.name.lowercase() }
     }
 
@@ -133,10 +132,10 @@ class Library(private val store: Store, private val packages: Packages, private 
         val entries = try {
             Transfer.parse(text)
         } catch (e: Exception) {
-            throw IOException("Not an Obtainium or Fonte export", e)
+            throw UserError(R.string.err_not_an_export)
         }
         // Review STORAGE-1: a bounded list, and a dedupe that is O(1) for each entry.
-        if (entries.size > MAX_IMPORT_APPS) throw IOException("More than $MAX_IMPORT_APPS apps in this file")
+        if (entries.size > MAX_IMPORT_APPS) throw UserError(R.string.err_too_many_apps, MAX_IMPORT_APPS)
         val seen = HashSet<String>()
         for (a in store.apps) {
             seen += a.id
@@ -221,7 +220,6 @@ class Library(private val store: Store, private val packages: Packages, private 
     companion object {
         private const val TAG = "FonteLibrary"
         private const val PARALLEL = 8
-        const val NO_APK = "No APK for this device in the recent releases"
         private const val GITHUB_FRESH_MS = 3600_000L
         private const val MAX_TEXT = 200
         private const val MAX_IMPORT_APPS = 1000
@@ -252,12 +250,15 @@ class Library(private val store: Store, private val packages: Packages, private 
         fun isSelf(app: TrackedApp) = app.id == SELF.id
 
         /**
-         * User text for an error: Fonte's own message (at most [MAX_TEXT] characters), one fixed text for parser errors
-         * (org.json puts the whole input in its message), or [fallback].
+         * User text for an error: a [UserError] in the system language, one fixed text for parser errors
+         * (org.json puts the whole input in its message), or the message of another error (at most [MAX_TEXT]
+         * characters), or [fallback] when it has none.
          */
-        fun userText(e: Throwable, fallback: String): String =
-            if (e is JSONException) "The source sent an answer that Fonte cannot read"
-            else e.message?.takeIf { it.isNotBlank() }?.take(MAX_TEXT) ?: fallback
+        fun userText(e: Throwable, fallback: Int): String = when {
+            e is UserError -> e.text
+            e is JSONException -> Text.get(R.string.err_bad_answer)
+            else -> e.message?.takeIf { it.isNotBlank() }?.take(MAX_TEXT) ?: Text.get(fallback)
+        }
 
         /** Repository name, or for F-Droid packages the last part of the package name ("org.schabi.newpipe" → "Newpipe"). */
         fun defaultName(source: Source): String =

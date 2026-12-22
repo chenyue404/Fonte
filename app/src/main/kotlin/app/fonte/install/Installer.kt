@@ -10,6 +10,9 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import app.fonte.Library
+import app.fonte.R
+import app.fonte.Text
+import app.fonte.UserError
 import app.fonte.data.Asset
 import app.fonte.data.Release
 import app.fonte.data.Store
@@ -38,7 +41,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.io.IOException
 import java.net.URI
 import java.nio.channels.Channels
 import java.util.concurrent.ConcurrentHashMap
@@ -136,9 +138,9 @@ class Installer(
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Install failed: ${e.javaClass.simpleName}")
-            val text = Library.userText(e, "Install failed")
+            val text = Library.userText(e, R.string.err_install_failed)
             store.updateApp(appId) { it.copy(installError = text) }
-            if (!background) messages.tryEmit("${store.app(appId)?.name ?: "App"}: $text")
+            if (!background) messages.tryEmit(Text.get(R.string.msg_app_error, store.app(appId)?.name ?: Text.get(R.string.app_fallback), text))
             false
         } finally {
             file.delete()
@@ -152,7 +154,7 @@ class Installer(
         // A session from an earlier process still waits until the app is not in use: no second download. Its wait
         // ends with a commit, or [onWait] gives it up.
         if (background && app.packageName != null && sessionWaits(app.packageName)) return false
-        val release = app.latest ?: throw IOException("No release to install")
+        val release = app.latest ?: throw UserError(R.string.err_no_release)
         val archive = fetch(appId, release, file)
 
         val pkg = archive.packageName
@@ -166,13 +168,13 @@ class Installer(
         val newPin = when (decision) {
             is Gate.Decision.Refuse -> {
                 refuse(appId, release.tag)
-                throw IOException(decision.reason)
+                throw decision.reason
             }
             is Gate.Decision.UpToDate -> {
                 // Remember the release, so that it does not count as an update again.
                 val label = packages.label(pkg)
                 record(appId, pkg, release.tag, installed?.versionCode, decision.pin, label)
-                if (!background) messages.tryEmit("${label ?: app.name} is up to date")
+                if (!background) messages.tryEmit(Text.get(R.string.msg_up_to_date, label ?: app.name))
                 return false
             }
             // The pin follows a key rotation: from now on the new certificate is the one to match.
@@ -210,18 +212,18 @@ class Installer(
             // A new download of this release fails in the same way: background runs do not repeat it (review T-M11).
             if (asset.sha256 != null && !asset.sha256.equals(d.sha256, ignoreCase = true)) {
                 refuse(appId, release.tag)
-                throw IOException("Refused: the download does not match the published SHA-256")
+                throw UserError(R.string.err_sha_mismatch)
             }
             _tasks.update { it + (appId to Task.Installing) }
             val archive = read(file, d.sha256) ?: run {
                 refuse(appId, release.tag)
-                throw IOException("Not a valid signed APK")
+                throw UserError(R.string.err_invalid_apk)
             }
             if (fits(file)) return archive
         }
-        if (release.assets.isEmpty()) throw IOException("No APK to install")
+        if (release.assets.isEmpty()) throw UserError(R.string.err_no_apk_to_install)
         refuse(appId, release.tag)
-        throw IOException("No build for this device's processor (${Build.SUPPORTED_ABIS.first()})")
+        throw UserError(R.string.err_no_build_for_cpu, Build.SUPPORTED_ABIS.first())
     }
 
     /**
@@ -372,7 +374,7 @@ class Installer(
         val sessionId = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
         val background = intent.getBooleanExtra(EXTRA_BACKGROUND, false)
         store.awaitLoaded()
-        val name = store.app(appId)?.name ?: "App"
+        val name = store.app(appId)?.name ?: Text.get(R.string.app_fallback)
         when (status) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 val confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) ?: return
@@ -415,7 +417,7 @@ class Installer(
                 // notification names the app.
                 val tag = intent.getStringExtra(EXTRA_TAG)
                 store.updateApp(appId) { it.copy(installError = text, refusedTag = tag) }
-                if (visible) messages.tryEmit("$name: $text")
+                if (visible) messages.tryEmit(Text.get(R.string.msg_app_error, name, text))
             }
         }
     }
@@ -486,12 +488,12 @@ class Installer(
     }
 
     private fun failure(status: Int, message: String?): String = when (status) {
-        PackageInstaller.STATUS_FAILURE_BLOCKED -> "Blocked by the system"
-        PackageInstaller.STATUS_FAILURE_CONFLICT -> "Conflicts with the installed app (other signing key?)"
-        PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "Not compatible with this device"
-        PackageInstaller.STATUS_FAILURE_INVALID -> "Invalid APK"
-        PackageInstaller.STATUS_FAILURE_STORAGE -> "Not enough storage"
-        else -> message?.takeIf { it.isNotBlank() } ?: "Install failed"
+        PackageInstaller.STATUS_FAILURE_BLOCKED -> Text.get(R.string.err_blocked)
+        PackageInstaller.STATUS_FAILURE_CONFLICT -> Text.get(R.string.err_conflict)
+        PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> Text.get(R.string.err_incompatible)
+        PackageInstaller.STATUS_FAILURE_INVALID -> Text.get(R.string.err_invalid)
+        PackageInstaller.STATUS_FAILURE_STORAGE -> Text.get(R.string.err_no_storage)
+        else -> message?.takeIf { it.isNotBlank() } ?: Text.get(R.string.err_install_failed)
     }
 
     companion object {

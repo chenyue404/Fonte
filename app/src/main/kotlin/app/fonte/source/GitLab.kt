@@ -1,11 +1,12 @@
 package app.fonte.source
 
+import app.fonte.R
+import app.fonte.UserError
 import app.fonte.data.Asset
 import app.fonte.data.Store.Companion.str
 import app.fonte.data.TrackedApp
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.IOException
 import java.net.URLDecoder
 import java.util.concurrent.ConcurrentHashMap
 
@@ -76,7 +77,7 @@ object GitLab : SourceApi {
         val s = app.source
         val r = ctx.http.get("https://${s.host}/api/v4/projects/${Sources.encode(s.path)}", mapOf("Accept" to "application/json"))
         if (r.code != 200) Sources.fail(r, s.label)
-        JSONObject(r.text).optLong("id").takeIf { it > 0 }?.also { projectIds[app.id] = it } ?: throw IOException("${s.label} sent no project ID")
+        JSONObject(r.text).optLong("id").takeIf { it > 0 }?.also { projectIds[app.id] = it } ?: throw UserError(R.string.err_no_project_id, s.label)
     }
 
     /** The last part of the path. A name with a bad "%" escape stays as it is: it must not stop the check. */

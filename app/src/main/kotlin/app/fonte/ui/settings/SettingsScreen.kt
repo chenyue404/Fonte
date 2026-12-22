@@ -32,10 +32,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.fonte.BuildConfig
 import app.fonte.Library
+import app.fonte.R
+import app.fonte.Text
+import app.fonte.UserError
 import app.fonte.app
 import app.fonte.data.Settings
 import app.fonte.ui.Bar
@@ -51,7 +55,6 @@ import app.fonte.ui.openLink
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
 
 @Composable
 fun SettingsScreen(nav: Navigator) {
@@ -72,12 +75,12 @@ fun SettingsScreen(nav: Navigator) {
             val text = try {
                 withContext(Dispatchers.IO) {
                     // A provider can return no stream; that is a failure, not an empty success.
-                    val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("Cannot open the file")
+                    val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw UserError(R.string.err_export_open)
                     out.use { it.write(app.library.export().toByteArray()) }
                 }
-                app.store.apps.size.let { if (it == 1) "Exported 1 app" else "Exported $it apps" }
+                Text.plural(R.plurals.settings_exported, app.store.apps.size)
             } catch (e: Exception) {
-                Library.userText(e, "Export failed")
+                Library.userText(e, R.string.err_export_failed)
             }
             snackbar.showSnackbar(text)
         }
@@ -86,16 +89,16 @@ fun SettingsScreen(nav: Navigator) {
         if (uri != null) scope.launch { snackbar.showSnackbar(importFile(context, uri, app)) }
     }
 
-    Scaffold(topBar = { Bar("Settings", onBack = nav::back) }, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
+    Scaffold(topBar = { Bar(stringResource(R.string.settings_title), onBack = nav::back) }, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         // The bottom inset goes inside the scroll, so that the last item scrolls clear of the navigation bar.
         val dir = LocalLayoutDirection.current
         Column(
             Modifier.fillMaxSize().padding(top = padding.calculateTopPadding(), start = padding.calculateStartPadding(dir), end = padding.calculateEndPadding(dir))
                 .verticalScroll(rememberScrollState()).padding(bottom = 32.dp + padding.calculateBottomPadding()),
         ) {
-            SectionTitle("Updates")
+            SectionTitle(stringResource(R.string.home_section_updates))
             val count = if (s.background) 3 else 1
-            SwitchItem(0, count, "Check in the background", s.background, { v ->
+            SwitchItem(0, count, stringResource(R.string.settings_check_background), s.background, { v ->
                 set { it.copy(background = v) }
                 if (v && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                     notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -104,7 +107,7 @@ fun SettingsScreen(nav: Navigator) {
             if (s.background) {
                 GroupItem(1, count) {
                     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp)) {
-                        Text("Check every", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.settings_check_every), style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(12.dp))
                         val options = listOf(3, 6, 12, 24)
                         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -113,17 +116,16 @@ fun SettingsScreen(nav: Navigator) {
                                     selected = s.intervalHours == hours,
                                     onClick = { set { it.copy(intervalHours = hours) } },
                                     shape = SegmentedButtonDefaults.itemShape(i, options.size),
-                                ) { Text("$hours h") }
+                                ) { Text(stringResource(R.string.settings_hours, hours)) }
                             }
                         }
                     }
                 }
                 GroupItem(2, count) {
                     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp)) {
-                        Text("Install automatically", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.settings_auto_install), style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "When the app is not in use. Unmetered: Wi-Fi and other networks with no data limit. " +
-                                "Apps that another store installed ask once.",
+                            stringResource(R.string.settings_auto_install_body),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -134,7 +136,7 @@ fun SettingsScreen(nav: Navigator) {
                             s.unmeteredOnly -> 1
                             else -> 2
                         }
-                        val labels = listOf("Never", "Unmetered", "Always")
+                        val labels = listOf(R.string.settings_never, R.string.settings_unmetered, R.string.settings_always)
                         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                             labels.forEachIndexed { i, label ->
                                 SegmentedButton(
@@ -151,7 +153,7 @@ fun SettingsScreen(nav: Navigator) {
                                     shape = SegmentedButtonDefaults.itemShape(i, labels.size),
                                     // No check mark: with it, "Unmetered" does not fit in a third of a narrow phone.
                                     icon = {},
-                                ) { Text(label) }
+                                ) { Text(stringResource(label)) }
                             }
                         }
                     }
@@ -161,30 +163,32 @@ fun SettingsScreen(nav: Navigator) {
             SectionTitle("GitHub")
             GroupItem(0, 1, onClick = { editingToken = true }) {
                 ItemRow(
-                    "Access token",
+                    stringResource(R.string.settings_token),
                     when {
-                        tokenRefused -> "Refused by GitHub · tap to replace"
-                        tokenSet -> "Set · 5,000 requests an hour"
-                        else -> "Not set · 60 requests an hour. Tap for a guide."
+                        tokenRefused -> stringResource(R.string.settings_token_refused)
+                        tokenSet -> stringResource(R.string.settings_token_set)
+                        else -> stringResource(R.string.settings_token_unset)
                     },
                     subtitleColor = if (tokenRefused) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
-            SectionTitle("Apps")
+            SectionTitle(stringResource(R.string.settings_section_apps))
             GroupItem(0, 2, onClick = { importer.launch(IMPORT_TYPES) }) {
-                ItemRow("Import", "From an Obtainium or Fonte export")
+                ItemRow(stringResource(R.string.settings_import), stringResource(R.string.settings_import_sub))
             }
             GroupItem(1, 2, onClick = { exporter.launch("fonte-apps.json") }) {
-                ItemRow("Export", "The list, its options and the pinned certificates. No token.")
+                ItemRow(stringResource(R.string.settings_export), stringResource(R.string.settings_export_sub))
             }
 
-            SectionTitle("About")
-            GroupItem(0, 1) { ItemRow("Fonte ${BuildConfig.VERSION_NAME}", "No tracking, no analytics, no account. GPL-3.0.") }
+            SectionTitle(stringResource(R.string.settings_section_about))
+            GroupItem(0, 1) {
+                ItemRow(stringResource(R.string.settings_about_title, BuildConfig.VERSION_NAME), stringResource(R.string.settings_about_sub))
+            }
 
-            SectionTitle("Support")
+            SectionTitle(stringResource(R.string.settings_section_support))
             GroupItem(0, 3, onClick = { openLink(context, DONATE_URL) }) {
-                ItemRow("Donate bitcoin", "btcpay.priorato.org")
+                ItemRow(stringResource(R.string.settings_donate), "btcpay.priorato.org")
             }
             GroupItem(1, 3, onClick = { openLink(context, "https://x.com/turtlecute33") }) {
                 ItemRow("X", "@turtlecute33")
@@ -206,9 +210,9 @@ fun SettingsScreen(nav: Navigator) {
                         app.token.set(value)
                         app.notifier.tokenRefused(false)
                     }
-                    if (value.isNullOrBlank()) "Token removed" else "Token saved"
+                    if (value.isNullOrBlank()) Text.get(R.string.settings_token_removed) else Text.get(R.string.settings_token_saved)
                 } catch (e: Exception) {
-                    e.message ?: "Could not save the token"
+                    e.message ?: Text.get(R.string.settings_token_save_failed)
                 }
                 snackbar.showSnackbar(text)
             }

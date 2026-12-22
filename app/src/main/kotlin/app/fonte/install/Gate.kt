@@ -1,5 +1,7 @@
 package app.fonte.install
 
+import app.fonte.R
+import app.fonte.UserError
 import app.fonte.data.TrackedApp
 
 /** What Fonte reads from a downloaded APK. [current] and [lineage] are certificate digests ([Packages.current]). */
@@ -25,7 +27,7 @@ object Gate {
         data class UpToDate(val pin: String) : Decision
 
         /** Do not install; [reason] is the user text. */
-        data class Refuse(val reason: String) : Decision
+        data class Refuse(val reason: UserError) : Decision
     }
 
     /**
@@ -39,16 +41,16 @@ object Gate {
         indexDigests: suspend () -> Set<String>,
     ): Decision {
         val pkg = archive.packageName
-        if (app.packageName != null && app.packageName != pkg) return Decision.Refuse("The APK is $pkg, not ${app.packageName}")
+        if (app.packageName != null && app.packageName != pkg) return Decision.Refuse(UserError(R.string.err_pkg_mismatch, pkg, app.packageName))
         val pin = app.cert ?: installed?.cert
         if (pin != null && !Packages.matches(pin, archive.current, archive.lineage)) {
-            return Decision.Refuse("Refused: the APK is signed with a different key than the pinned one")
+            return Decision.Refuse(UserError(R.string.err_key_mismatch))
         }
         // Nothing pinned: a first install. F-Droid and IzzyOnDroid sign their index, so it vouches for the file.
         // Other F-Droid repos need no gate here: the Installer checked the file against the digest of their signed index.
         val kind = app.source.kind
         if (pin == null && kind in RepoIndex.REPO_CERTS && archive.sha256 !in indexDigests()) {
-            return Decision.Refuse("Refused: the APK is not in the signed ${kind.label} index")
+            return Decision.Refuse(UserError(R.string.err_not_in_index, kind.label))
         }
         // Same version (or older): nothing to install.
         if (installed != null && archive.versionCode <= installed.versionCode) {

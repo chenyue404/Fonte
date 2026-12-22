@@ -23,18 +23,19 @@ class Notifier(private val context: Context) {
     fun setUp() {
         nm.createNotificationChannels(
             listOf(
-                NotificationChannel(UPDATES, "Available updates", NotificationManager.IMPORTANCE_LOW),
-                NotificationChannel(PROMPTS, "Install requests", NotificationManager.IMPORTANCE_DEFAULT),
-                NotificationChannel(INSTALLED, "Installed updates", NotificationManager.IMPORTANCE_MIN),
-                NotificationChannel(DOWNLOADS, "Downloads", NotificationManager.IMPORTANCE_LOW),
-                NotificationChannel(TOKEN, "GitHub token", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(UPDATES, context.getString(R.string.notif_channel_updates), NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(PROMPTS, context.getString(R.string.notif_channel_prompts), NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(INSTALLED, context.getString(R.string.notif_channel_installed), NotificationManager.IMPORTANCE_MIN),
+                NotificationChannel(DOWNLOADS, context.getString(R.string.notif_channel_downloads), NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(TOKEN, context.getString(R.string.notif_channel_token), NotificationManager.IMPORTANCE_LOW),
             ),
         )
     }
 
     fun updatesAvailable(names: List<String>) {
         if (names.isEmpty()) return nm.cancel(TAG_UPDATES, 0)
-        val title = if (names.size == 1) "Update for ${names[0]}" else "${names.size} updates"
+        val title = if (names.size == 1) context.getString(R.string.notif_update_one, names[0])
+        else context.resources.getQuantityString(R.plurals.notif_updates, names.size, names.size)
         val text = names.joinToString(", ")
         // The big text shows a list of names that is longer than one line.
         post(TAG_UPDATES, 0, builder(UPDATES).setContentTitle(title).setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(openApp()))
@@ -51,8 +52,8 @@ class Notifier(private val context: Context) {
         post(
             TAG_TOKEN,
             0,
-            builder(TOKEN).setContentTitle("GitHub refused the token")
-                .setContentText("Checks go on without it, at 60 requests an hour. Replace it in Settings.")
+            builder(TOKEN).setContentTitle(context.getString(R.string.notif_token_title))
+                .setContentText(context.getString(R.string.notif_token_text))
                 .setContentIntent(openApp()).setAutoCancel(true),
         )
     }
@@ -65,7 +66,7 @@ class Notifier(private val context: Context) {
             prompt.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        post(TAG_PROMPT, sessionId, builder(PROMPTS).setContentTitle("Tap to install $name").setContentIntent(tap).setAutoCancel(true))
+        post(TAG_PROMPT, sessionId, builder(PROMPTS).setContentTitle(context.getString(R.string.notif_confirm, name)).setContentIntent(tap).setAutoCancel(true))
     }
 
     fun cancelConfirm(sessionId: Int) = nm.cancel(TAG_PROMPT, sessionId)
@@ -73,7 +74,7 @@ class Notifier(private val context: Context) {
     /** A tap opens the page of [appId], with its release notes. */
     fun installed(appId: String, name: String, version: String?) {
         val text = if (version.isNullOrEmpty()) name else "$name $version"
-        post(TAG_INSTALLED, name.hashCode(), builder(INSTALLED).setContentTitle("Updated").setContentText(text).setContentIntent(openPage(appId)).setAutoCancel(true))
+        post(TAG_INSTALLED, name.hashCode(), builder(INSTALLED).setContentTitle(context.getString(R.string.notif_installed_title)).setContentText(text).setContentIntent(openPage(appId)).setAutoCancel(true))
     }
 
     /** The progress of an install that the user started, for [DownloadJob]. */
@@ -81,12 +82,12 @@ class Notifier(private val context: Context) {
         val d = task as? Installer.Task.Progress
         val percent = if (d != null && d.total > 0) (d.done * 100 / d.total).toInt().coerceIn(0, 100) else -1
         val text = when {
-            task == Installer.Task.Installing -> "Installing"
-            task is Installer.Task.Checking -> "Checking the ${task.repo} index"
-            percent >= 0 -> "Downloading $percent%"
-            else -> "Downloading"
+            task == Installer.Task.Installing -> context.getString(R.string.notif_download_installing)
+            task is Installer.Task.Checking -> context.getString(R.string.task_checking, task.repo)
+            percent >= 0 -> context.getString(R.string.notif_downloading_percent, percent)
+            else -> context.getString(R.string.notif_downloading)
         }
-        return builder(DOWNLOADS).setContentTitle(name ?: "Download").setContentText(text)
+        return builder(DOWNLOADS).setContentTitle(name ?: context.getString(R.string.notif_download_title)).setContentText(text)
             .setProgress(100, percent.coerceAtLeast(0), percent < 0)
             .setCategory(Notification.CATEGORY_PROGRESS).setOngoing(true).setOnlyAlertOnce(true).setContentIntent(openApp())
             .build()

@@ -8,6 +8,7 @@ import app.fonte.install.Gate
 import app.fonte.install.Gate.Decision
 import app.fonte.install.Packages
 import kotlinx.coroutines.test.runTest
+import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -15,6 +16,8 @@ import kotlin.test.assertTrue
 
 /** The install gates in their order: package name, pin, signed index, version code. Made-up digests. */
 class GateTest {
+    @Before fun englishText() = TestStrings.install()
+
     private val old = "a".repeat(64)
     private val new = "b".repeat(64)
     private val other = "c".repeat(64)
@@ -34,7 +37,7 @@ class GateTest {
 
     @Test fun refusesAnotherPackageBeforeAnyOtherGate() = runTest {
         val d = Gate.decide(app(SourceKind.FDroid), archive(pkg = "org.example.evil"), null, noIndex)
-        assertEquals(Decision.Refuse("The APK is org.example.evil, not org.example.app"), d)
+        assertEquals("The APK is org.example.evil, not org.example.app", (d as Decision.Refuse).reason.text)
     }
 
     @Test fun refusesAnotherKey() = runTest {
@@ -55,7 +58,8 @@ class GateTest {
         for (kind in listOf(SourceKind.FDroid, SourceKind.Izzy)) {
             val refused = Gate.decide(app(kind), archive(), null) { setOf(other) }
             assertIs<Decision.Refuse>(refused)
-            assertTrue("signed ${kind.label} index" in refused.reason)
+            assertTrue("signed ${kind.label} index" in refused.reason.text)
+            assertEquals("Refused: the APK is not in the signed ${kind.label} index", refused.reason.text)
             assertEquals(Decision.Install(old), Gate.decide(app(kind), archive(), null) { setOf(other, file) })
         }
     }

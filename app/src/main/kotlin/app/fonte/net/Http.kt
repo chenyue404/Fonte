@@ -8,6 +8,8 @@ import android.net.http.UrlRequest
 import android.net.http.UrlResponseInfo
 import android.os.SystemClock
 import android.util.Log
+import app.fonte.R
+import app.fonte.UserError
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
@@ -93,12 +95,12 @@ class Http(private val context: Context) : HttpGet {
             try {
                 val info = withTimeoutOrNull(TIMEOUT_MS) {
                     exchange(url, headers, onStart = {}) { buf ->
-                        if (body.size() + buf.remaining() > maxBytes) throw IOException("Answer too large")
+                        if (body.size() + buf.remaining() > maxBytes) throw UserError(R.string.err_answer_too_large)
                         val bytes = ByteArray(buf.remaining())
                         buf.get(bytes)
                         body.write(bytes)
                     }
-                } ?: throw IOException("Timed out")
+                } ?: throw UserError(R.string.err_timeout)
                 Log.d(TAG, "GET ${URI(url).host} → ${info.httpStatusCode} ${info.negotiatedProtocol}")
                 return Response(info.httpStatusCode, info.url, info.headers.asMap, body.toByteArray())
             } catch (e: HttpException) {
@@ -128,22 +130,22 @@ class Http(private val context: Context) : HttpGet {
                     val watchdog = launch {
                         while (true) {
                             delay(STALL_MS / 4)
-                            if (System.nanoTime() - lastData.get() > STALL_MS * 1_000_000) throw IOException("Download stalled")
+                            if (System.nanoTime() - lastData.get() > STALL_MS * 1_000_000) throw UserError(R.string.err_download_stalled)
                         }
                     }
                     exchange(
                         url,
                         headers,
                         onStart = { info ->
-                            if (info.httpStatusCode != 200) throw IOException("Server answered HTTP ${info.httpStatusCode}")
+                            if (info.httpStatusCode != 200) throw UserError(R.string.err_server_http, info.httpStatusCode)
                             val map = info.headers.asMap
                             // A compressed transfer announces the compressed length; HttpEngine hands out decoded data.
                             if (map.value("content-encoding") == null) total = map.value("content-length")?.toLongOrNull() ?: -1
-                            if (total > maxBytes) throw IOException("File too large")
+                            if (total > maxBytes) throw UserError(R.string.err_file_too_large)
                         },
                     ) { buf ->
                         done += buf.remaining()
-                        if (done > maxBytes) throw IOException("File too large")
+                        if (done > maxBytes) throw UserError(R.string.err_file_too_large)
                         lastData.set(System.nanoTime())
                         buf.mark()
                         digest.update(buf)
@@ -157,7 +159,7 @@ class Http(private val context: Context) : HttpGet {
         } catch (e: HttpException) {
             throw readable(e)
         }
-        if (total >= 0 && done != total) throw IOException("Download incomplete")
+        if (total >= 0 && done != total) throw UserError(R.string.err_download_incomplete)
         Log.d(TAG, "Downloaded $done bytes from ${URI(url).host}")
         return Download(done, digest.digest().toHex())
     }
@@ -181,7 +183,7 @@ class Http(private val context: Context) : HttpGet {
                 }
             }
         }
-        throw IOException("Too many redirects")
+        throw UserError(R.string.err_too_many_redirects)
     }
 
     private suspend fun once(
@@ -238,7 +240,7 @@ class Http(private val context: Context) : HttpGet {
 
         override fun onRedirectReceived(request: UrlRequest, info: UrlResponseInfo, newLocationUrl: String) {
             when (val hop = nextHop(host, newLocationUrl, credentials)) {
-                Hop.Refuse -> abort(request, IOException("Refused a redirect to an insecure address"))
+                Hop.Refuse -> abort(request, UserError(R.string.err_insecure_redirect))
                 is Hop.Restart -> {
                     moved = hop.url
                     request.cancel()
@@ -313,23 +315,23 @@ class Http(private val context: Context) : HttpGet {
 
         fun requireHttps(url: String) {
             val uri = runCatching { URI(url) }.getOrNull()
-            if (uri?.scheme != "https" || uri.host.isNullOrEmpty()) throw IOException("Only https links are allowed")
+            if (uri?.scheme != "https" || uri.host.isNullOrEmpty()) throw UserError(R.string.err_https_only)
         }
 
         private fun Map<String, List<String>>.value(name: String) = entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value?.firstOrNull()
 
         private fun readable(e: HttpException): IOException {
-            val text = when ((e as? NetworkException)?.errorCode) {
-                NetworkException.ERROR_HOSTNAME_NOT_RESOLVED -> "Server not found"
-                NetworkException.ERROR_INTERNET_DISCONNECTED -> "No internet connection"
-                NetworkException.ERROR_TIMED_OUT, NetworkException.ERROR_CONNECTION_TIMED_OUT -> "Connection timed out"
-                NetworkException.ERROR_CONNECTION_REFUSED -> "Connection refused"
-                NetworkException.ERROR_CONNECTION_RESET, NetworkException.ERROR_CONNECTION_CLOSED -> "Connection lost"
-                NetworkException.ERROR_NETWORK_CHANGED -> "The network changed"
-                NetworkException.ERROR_ADDRESS_UNREACHABLE -> "Server unreachable"
-                else -> e.message ?: "Network error"
+            val error = when ((e as? NetworkException)?.errorCode) {
+                NetworkException.ERROR_HOSTNAME_NOT_RESOLVED -> UserError(R.string.err_net_host)
+                NetworkException.ERROR_INTERNET_DISCONNECTED -> UserError(R.string.err_net_offline)
+                NetworkException.ERROR_TIMED_OUT, NetworkException.ERROR_CONNECTION_TIMED_OUT -> UserError(R.string.err_net_timeout)
+                NetworkException.ERROR_CONNECTION_REFUSED -> UserError(R.string.err_net_refused)
+                NetworkException.ERROR_CONNECTION_RESET, NetworkException.ERROR_CONNECTION_CLOSED -> UserError(R.string.err_net_lost)
+                NetworkException.ERROR_NETWORK_CHANGED -> UserError(R.string.err_net_changed)
+                NetworkException.ERROR_ADDRESS_UNREACHABLE -> UserError(R.string.err_net_unreachable)
+                else -> null
             }
-            return IOException(text, e)
+            return error ?: e.message?.takeIf { it.isNotBlank() }?.let { IOException(it, e) } ?: UserError(R.string.err_net_generic)
         }
     }
 }
