@@ -48,6 +48,25 @@ class TransferTest {
         assertEquals(listOf(false, false, true), e.map { it.autoUpdate })
     }
 
+    /** What Fonte cannot keep does not update itself: a disabled app, a release filter, several allowed certificates. */
+    @Test fun obtainiumRulesThatFonteCannotKeepTurnAutomaticUpdatesOff() {
+        val a = "aa".repeat(32)
+        val b = "bb".repeat(32)
+        val e = Transfer.parse("""[
+          {"url":"https://github.com/o/a","disabled":true},
+          {"url":"https://github.com/o/b","additionalSettings":{"filterReleaseTitlesByRegEx":"^K-9"}},
+          {"url":"https://github.com/o/c","additionalSettings":{"filterReleaseNotesByRegEx":"stable"}},
+          {"url":"https://github.com/o/d","id":"org.example.d","additionalSettings":{"allowedSigningCertHashes":"${a.uppercase().chunked(2).joinToString(":")}"}},
+          {"url":"https://github.com/o/e","id":"org.example.e","additionalSettings":{"allowedSigningCertHashes":"$a, $b"}},
+          {"url":"https://github.com/o/f","id":"org.example.f","additionalSettings":{"allowedSigningCertHashes":"not a hash"}},
+          {"url":"https://github.com/o/g","additionalSettings":{"filterReleaseTitlesByRegEx":"","allowedSigningCertHashes":""}},
+          {"url":"https://github.com/o/h","id":"4f2a9b1c3d5e","additionalSettings":{"allowedSigningCertHashes":"$a"}}
+        ]""")
+        assertEquals(listOf(false, false, false, true, false, false, true, false), e.map { it.autoUpdate })
+        // One allowed certificate is the pin, but only with a package name: the last entry has a temporary ID of Obtainium.
+        assertEquals(listOf(null, null, null, a, null, null, null, null), e.map { it.cert })
+    }
+
     @Test fun obtainiumLegacyArray() {
         val e = Transfer.parse("""[{"id":"a.b","url":"https://github.com/o/r","name":"R","additionalSettings":"{}"}]""")
         assertEquals("https://github.com/o/r", e.single().url)

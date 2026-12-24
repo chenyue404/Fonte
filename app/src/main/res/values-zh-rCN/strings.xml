@@ -26,6 +26,7 @@
     <string name="task_checking">正在检查 %1$s 索引</string>
     <string name="task_installing">正在安装…</string>
     <string name="task_waiting">应用不在使用时会自动安装</string>
+    <string name="task_asking">等待你确认系统安装提示</string>
 
     <!-- 首页 -->
     <string name="home_checking">正在检查…</string>
@@ -33,6 +34,11 @@
     <plurals name="home_updates">
         <item quantity="other">%d 个更新</item>
     </plurals>
+    <plurals name="home_problems">
+        <item quantity="other">%d 个问题</item>
+    </plurals>
+    <string name="home_update_app">更新 %1$s</string>
+    <string name="home_install_app">安装 %1$s</string>
     <string name="home_up_to_date">已是最新</string>
     <plurals name="home_apps">
         <item quantity="other">%d 个应用</item>
@@ -49,7 +55,7 @@
     <string name="home_permission_allow">允许</string>
     <string name="home_empty_title">还没有应用</string>
     <string name="home_empty_body">添加来自 GitHub、GitLab、Codeberg、Forgejo、F-Droid、IzzyOnDroid 或其他 F-Droid 仓库的应用，Fonte 会帮你保持更新。</string>
-    <string name="home_import">从 Obtainium 导入</string>
+    <string name="home_import">从 Obtainium 或 Fonte 导入</string>
 
     <!-- 添加面板 -->
     <string name="add_description">可以粘贴 GitHub、GitLab、Codeberg 或 Forgejo 的仓库链接，F-Droid 或 IzzyOnDroid 的应用链接，或者带指纹的 F-Droid 仓库链接。</string>
@@ -66,6 +72,7 @@
     <string name="detail_not_installed">未安装</string>
     <string name="detail_latest">最新版本</string>
     <string name="detail_not_found">未找到</string>
+    <string name="detail_not_known">未知</string>
     <string name="detail_source">来源</string>
     <string name="detail_checked">上次检查</string>
     <string name="detail_never">从未</string>
@@ -131,11 +138,12 @@
     <string name="token_repos_title">你的应用所在的 GitHub 仓库是</string>
     <string name="token_public">仅公开仓库</string>
     <string name="token_private">包含私有仓库</string>
-    <string name="token_expiry_note">令牌过期后，检查时会显示“GitHub 拒绝了令牌”，届时请重新创建一个。</string>
+    <string name="token_expiry_note">令牌过期后，设置中会显示“GitHub 拒绝了令牌”，检查将继续使用无令牌模式。届时请重新创建一个。</string>
     <string name="token_guide">GitHub 令牌指南</string>
     <string name="token_new">新令牌</string>
     <string name="token_label">令牌</string>
-    <string name="token_supporting">使用手机安全硬件中的密钥加密。仅在每次检查时发送给 api.github.com：GitHub 会把这些检查关联到你的账号。</string>
+    <string name="token_supporting">使用手机安全硬件中的密钥加密。仅在每次检查和下载 GitHub 应用时发送给 api.github.com：GitHub 会把这些请求关联到你的账号。</string>
+    <string name="token_wrong">这不是 GitHub 令牌，请从 GitHub 重新复制。</string>
     <string name="token_remove">移除令牌</string>
     <string name="token_step_public_1">点按 *Create token on GitHub* 并登录。名称和有效期（一年）已经填好。</string>
     <string name="token_step_public_2">在 *Repository access* 处选择 *Public repositories*。</string>
@@ -159,6 +167,7 @@
     </plurals>
     <string name="import_known">其中 %1$d 个已在列表中</string>
     <string name="import_skipped">%1$d 个来自 Fonte 不支持的来源</string>
+    <string name="import_manual">%1$d 个已关闭自动更新</string>
 
     <!-- 错误 -->
     <string name="err_add_failed">无法添加这个应用</string>
@@ -169,7 +178,11 @@
     <string name="err_install_failed">安装失败</string>
     <string name="err_bad_answer">来源返回了 Fonte 无法解析的内容</string>
     <string name="err_in_list_already">%1$s 已在列表中</string>
-    <string name="err_no_apk">最近的发布版本中没有适合此设备的 APK</string>
+    <string name="err_no_apk_filter">没有适配本机的 APK：名称过滤不是 Fonte 可用的正则表达式</string>
+    <string name="err_no_apk_stable">最近稳定版中没有适配本机的 APK</string>
+    <string name="err_no_apk_all">最近版本中没有适配本机的 APK</string>
+    <string name="err_no_apk_matching_stable">最近稳定版中没有匹配名称过滤且适配本机的 APK</string>
+    <string name="err_no_apk_matching_all">最近版本中没有匹配名称过滤且适配本机的 APK</string>
     <string name="err_repo_no_apps">这个仓库里没有应用</string>
     <string name="err_not_an_export">不是 Obtainium 或 Fonte 的导出文件</string>
     <string name="err_too_many_apps">文件里的应用超过 %1$d 个</string>
@@ -203,6 +216,7 @@
     <string name="err_net_lost">连接已断开</string>
     <string name="err_net_changed">网络已切换</string>
     <string name="err_net_unreachable">无法连接到服务器</string>
+    <string name="err_net_local">Android 阻止 Fonte 访问本地网络</string>
     <string name="err_net_generic">网络错误</string>
     <string name="err_choose_app">请选择这个仓库里的某个应用</string>
     <string name="err_unsupported_link">不是受支持的链接：需要 GitHub、GitLab、Codeberg、Forgejo、F-Droid、IzzyOnDroid 或 F-Droid 仓库链接</string>
@@ -223,6 +237,8 @@
     <string name="err_index_no_entry">entry.jar 中没有 entry.json</string>
     <string name="err_index_entry_too_large">entry.json 过大</string>
     <string name="err_index_invalid">entry.jar 中没有有效的索引</string>
+    <string name="err_bg_slow_download">下载速度太慢，无法完成后台更新</string>
+    <string name="err_verify_aborted">系统应用验证未通过</string>
     <string name="msg_app_error">%1$s：%2$s</string>
     <string name="msg_up_to_date">%1$s 已是最新版本</string>
 

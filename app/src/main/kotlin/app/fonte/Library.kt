@@ -9,6 +9,7 @@ import app.fonte.data.Store
 import app.fonte.data.TrackedApp
 import app.fonte.install.Packages
 import app.fonte.install.RepoIndex
+import app.fonte.source.Apks
 import app.fonte.source.Check
 import app.fonte.source.Ctx
 import app.fonte.source.Links
@@ -26,7 +27,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONException
+import java.io.IOException
 
 /** The tracked apps: add, check, change, remove, import and export. */
 class Library(private val store: Store, private val packages: Packages, private val ctx: Ctx) {
@@ -45,7 +48,9 @@ class Library(private val store: Store, private val packages: Packages, private 
         try {
             withContext(Dispatchers.IO) {
                 val limit = Semaphore(PARALLEL)
-                coroutineScope { store.apps.filterNot(skip).map { app -> async { limit.withPermit { check(app.id) } } }.awaitAll() }
+                // A new order each time. With no token GitHub allows 60 requests an hour: in a fixed order the same
+                // apps use them each time, and the apps after them never get a check.
+                coroutineScope { store.apps.filterNot(skip).shuffled().map { app -> async { limit.withPermit { check(app.id) } } }.awaitAll() }
             }
         } finally {
             _checking.value = false
@@ -57,18 +62,21 @@ class Library(private val store: Store, private val packages: Packages, private 
         val app = store.app(id) ?: return@withContext
         val now = System.currentTimeMillis()
         try {
-            val c = Sources.check(app, ctx)
+            // A limit for the whole check: the index of a repo downloads with only a limit for a stall, and a slow
+            // server must not hold the check of the other apps and the background job.
+            val c = withTimeoutOrNull(CHECK_MS) { Sources.check(app, ctx) } ?: throw IOException("Timed out")
             Log.d(TAG, "Check ${app.id}: ${if (c is Check.Found) c.release?.tag ?: "no APK" else "not modified"}")
             when (c) {
                 Check.Same -> store.updateApp(id) { it.copy(checkedAt = now, error = null, installError = installErrorAfter(it, it.latest)) }
                 // Options changed during the check: the release was picked with the old ones (Review SOURCES-4).
-                is Check.Found -> store.updateApp(id) {
-                    if (it.prerelease != app.prerelease || it.apkFilter != app.apkFilter) return@updateApp it.copy(checkedAt = now)
+                is Check.Found -> store.updateApp(id) { old ->
+                    if (old.prerelease != app.prerelease || old.apkFilter != app.apkFilter) return@updateApp old.copy(checkedAt = now)
+                    val it = old.copy(refusedTag = refusedAfter(old, c.release))
                     it.copy(
                         latest = c.release,
                         etag = c.etag.takeIf { c.release != null },
                         checkedAt = now,
-                        error = if (c.release == null) Text.get(R.string.err_no_apk) else null,
+                        error = if (c.release == null) noApk(it) else null,
                         installError = installErrorAfter(it, c.release),
                     )
                 }
@@ -105,7 +113,7 @@ class Library(private val store: Store, private val packages: Packages, private 
         store.app(source.id)?.let { throw UserError(R.string.err_in_list_already, it.name) }
         val draft = newApp(source, null, name, prerelease, filter, true, null)
         val found = Sources.check(draft, ctx) as? Check.Found
-        val release = found?.release ?: throw UserError(R.string.err_no_apk)
+        val release = found?.release ?: throw IOException(noApk(draft))
         val app = draft.copy(latest = release, etag = found.etag, checkedAt = System.currentTimeMillis())
         store.update { d -> if (d.apps.any { it.id == app.id }) d else d.copy(apps = d.apps + app) }
         Added.App(app)
@@ -121,7 +129,8 @@ class Library(private val store: Store, private val packages: Packages, private 
         return apps.map { (pkg, name) -> Choice(repo.source(pkg).webUrl, name, pkg) }.sortedBy { it.name.lowercase() }
     }
 
-    data class Imported(val added: Int, val known: Int, val skipped: List<String>)
+    /** [manual]: how many of the [added] apps do not update themselves, because the file says so or Fonte cannot keep a rule of it. */
+    data class Imported(val added: Int, val known: Int, val skipped: List<String>, val manual: Int = 0)
 
     /**
      * Adds the apps of an Obtainium or Fonte export. The callers check the new apps at once: each new host gets a
@@ -161,7 +170,7 @@ class Library(private val store: Store, private val packages: Packages, private 
             app.packageName?.let { seen += "pkg:$it" }
         }
         store.update { d -> d.copy(apps = d.apps + added.filter { a -> d.apps.none { it.id == a.id } }) }
-        Imported(added.size, known, skipped)
+        Imported(added.size, known, skipped, added.count { !it.autoUpdate })
     }
 
     fun export(): String = Transfer.export(store.apps)
@@ -210,7 +219,8 @@ class Library(private val store: Store, private val packages: Packages, private 
         val reselect = before.prerelease != prerelease || before.apkFilter != filter.trim()
         store.updateApp(id) {
             val options = it.copy(prerelease = prerelease, apkFilter = filter.trim(), autoUpdate = autoUpdate)
-            if (reselect) options.copy(latest = null, etag = null) else options
+            // The error too: "No APK" was the answer for the old choice.
+            if (reselect) options.copy(latest = null, etag = null, error = null) else options
         }
         if (reselect) check(id)
     }
@@ -220,6 +230,32 @@ class Library(private val store: Store, private val packages: Packages, private 
     companion object {
         private const val TAG = "FonteLibrary"
         private const val PARALLEL = 8
+        private const val CHECK_MS = 3 * 60_000L
+        /** The start of the no-APK message saved by earlier versions, for [isNoApk]. */
+        const val NO_APK = "No APK for this device"
+
+        /**
+         * Why a good check found no release, with the options of [app] that decide it: the user can change them. A
+         * filter from an import file that Fonte uses only as plain text (see [Apks.usable]) is named as the cause.
+         */
+        fun noApk(app: TrackedApp): String = Text.get(
+            when {
+                !Apks.usable(app.apkFilter) -> R.string.err_no_apk_filter
+                app.apkFilter.isEmpty() -> if (app.prerelease) R.string.err_no_apk_all else R.string.err_no_apk_stable
+                app.prerelease -> R.string.err_no_apk_matching_all
+                else -> R.string.err_no_apk_matching_stable
+            }
+        )
+
+        fun isNoApk(error: String?): Boolean = error != null && (
+            error.startsWith(NO_APK) || error in listOf(
+                Text.get(R.string.err_no_apk_filter),
+                Text.get(R.string.err_no_apk_all),
+                Text.get(R.string.err_no_apk_stable),
+                Text.get(R.string.err_no_apk_matching_all),
+                Text.get(R.string.err_no_apk_matching_stable),
+            )
+            )
         private const val GITHUB_FRESH_MS = 3600_000L
         private const val MAX_TEXT = 200
         private const val MAX_IMPORT_APPS = 1000
@@ -229,11 +265,12 @@ class Library(private val store: Store, private val packages: Packages, private 
 
         /**
          * With no token, the automatic check when Fonte comes to the front leaves out GitHub apps checked in the last
-         * hour: then each GitHub request, also a 304, uses 1 of 60 requests an hour. Pull-to-refresh and the
-         * background job check all apps.
+         * hour: then each GitHub request, also a 304, uses 1 of 60 requests an hour. An app whose last check failed
+         * is not left out: the error can be gone. Pull-to-refresh and the background job check all apps.
          */
         fun skipOnForeground(app: TrackedApp, hasToken: Boolean, now: Long): Boolean =
-            !hasToken && app.source.kind == SourceKind.GitHub && now - app.checkedAt < GITHUB_FRESH_MS
+            !hasToken && app.source.kind == SourceKind.GitHub && now - app.checkedAt < GITHUB_FRESH_MS &&
+                (app.error == null || isNoApk(app.error))
 
         /**
          * The install error of [app] after a check that gave [latest]. An error that a new download can pass (no
@@ -242,6 +279,13 @@ class Library(private val store: Store, private val packages: Packages, private 
          */
         fun installErrorAfter(app: TrackedApp, latest: Release?): String? =
             app.installError.takeIf { latest != null && latest.tag == app.refusedTag }
+
+        /**
+         * The refused tag of [app] after a check that gave [latest]. A refusal is for the files of a release: other
+         * files under the same tag (a corrected upload, or another choice after an option change) get a new try, and
+         * each install gate runs on them again.
+         */
+        fun refusedAfter(app: TrackedApp, latest: Release?): String? = app.refusedTag.takeIf { latest?.assets == app.latest?.assets }
 
         /** Where Fonte publishes its releases, and the package of the release build. */
         val SELF = Source(SourceKind.GitHub, "github.com", "Turtlecute33/Fonte")

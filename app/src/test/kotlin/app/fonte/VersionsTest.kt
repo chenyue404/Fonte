@@ -37,6 +37,36 @@ class VersionsTest {
         assertTrue(Versions.higher("0.69.0(402)", "0.69.0(401)"))
     }
 
+    /** K-9 Mail and Thunderbird: the tag has a digit in the product name and "_" between the numbers. */
+    @Test fun underscoreTags() {
+        assertTrue(Versions.compare("K9MAIL_26_1", "26.0") > 0)
+        assertEquals(0, Versions.compare("K9MAIL_26_1", "26.1"))
+        assertTrue(Versions.compare("K9MAIL_27_0", "26.1") > 0)
+        assertEquals(0, Versions.compare("THUNDERBIRD_26_1", "26.1"))
+        assertTrue(Versions.compare("K9MAIL_26_2", "K9MAIL_26_1") > 0)
+        assertEquals(0, Versions.compare("77", "build-77"))
+        // The "b3" of a beta is no build number: the final release is not older than its beta.
+        assertEquals(0, Versions.compare("THUNDERBIRD_27_0b3", "27.0"))
+    }
+
+    @Test fun preReleaseChannelsAndNumbers() {
+        assertTrue(Versions.compare("4.0.0-beta-1", "4.0.0-alpha-3") > 0)
+        assertTrue(Versions.compare("3.3.0-preview-1", "3.3.0-beta-2") > 0)
+        assertTrue(Versions.compare("1.2.0-rc.1", "1.2.0-beta.3") > 0)
+        assertTrue(Versions.compare("1.2.0-beta.3", "1.2.0-rc.1") < 0)
+        assertTrue(Versions.compare("0.5.0-rc01", "0.5.0-beta04") > 0)
+        assertTrue(Versions.compare("1.2.0", "1.2.0-rc.3") > 0)
+        // A channel with no fixed place: the numbers decide, as before.
+        assertTrue(Versions.compare("1.2.0-beta.2", "1.2.0-dev.1") > 0)
+        // The number that touches the channel word counts.
+        assertTrue(Versions.compare("4.3-beta2", "4.3-beta1") > 0)
+        assertTrue(Versions.compare("2.0-rc1", "2.0-rc2") < 0)
+        assertTrue(Versions.compare("2.26.0alpha10", "2.26.0alpha9") > 0)
+        assertTrue(Versions.compare("3.6.4-p1", "3.6.4") > 0)
+        assertTrue(Versions.compare("1.0-r4", "1.0-r3") > 0)
+        assertEquals(0, Versions.compare("1.0-b4", "1.0"))
+    }
+
     @Test fun higherOnlyWithNumbers() {
         assertTrue(Versions.higher("2.0.1", "1.9.5"))
         assertFalse(Versions.higher("1.9.5", "2.0.1"))
@@ -100,5 +130,20 @@ class VersionsTest {
         // Review SOURCES-2: a newer release of an older branch is no update.
         assertFalse(Versions.hasUpdate(app("v1.9.5", installedTag = "v2.0.0", installedCode = 5), 5, "2.0.0"))
         assertTrue(Versions.hasUpdate(app("v2.0.1", installedTag = "v2.0.0", installedCode = 5), 5, "2.0.0"))
+    }
+
+    /** A recorded tag that is too high must not hide the later releases: the installed version name decides too. */
+    @Test fun aTooHighRecordedTagDoesNotHideLaterReleases() {
+        // A bogus release v99999 carried the installed APK (2.0), so its tag was recorded with nothing installed.
+        assertFalse(Versions.hasUpdate(app("v99999", installedTag = "v99999", installedCode = 20), 20, "2.0"))
+        assertFalse(Versions.hasUpdate(app("v1.9.5", installedTag = "v99999", installedCode = 20), 20, "2.0"))
+        assertTrue(Versions.hasUpdate(app("v2.1", installedTag = "v99999", installedCode = 20), 20, "2.0"))
+        // A typing error in the tag: v20.1 for v2.0.1.
+        assertTrue(Versions.hasUpdate(app("v2.0.2", installedTag = "v20.1", installedCode = 20), 20, "2.0.1"))
+        // The date in a nightly tag is higher than each version number.
+        assertTrue(Versions.hasUpdate(app("v0.9.3", installedTag = "nightly-2026-12-17", installedCode = 37), 37, "0.9.2-nightly-2026-12-17"))
+        assertFalse(Versions.hasUpdate(app("v0.9.1", installedTag = "nightly-2026-12-17", installedCode = 37), 37, "0.9.2-nightly-2026-12-17"))
+        // Review SOURCES-2 holds for a pre-release too.
+        assertFalse(Versions.hasUpdate(app("v1.9.5", installedTag = "v2.0.0-rc1", installedCode = 5), 5, "2.0.0-rc1"))
     }
 }

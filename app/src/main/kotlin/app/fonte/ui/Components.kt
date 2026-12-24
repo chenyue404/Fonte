@@ -44,6 +44,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -75,7 +77,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, action: @Composabl
         modifier.fillMaxWidth().padding(start = 28.dp, end = 16.dp, top = 20.dp, bottom = 8.dp).heightIn(min = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+        Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f).semantics { heading() })
         action()
     }
 }
@@ -191,8 +193,9 @@ fun AppIcon(pkg: String?, version: Long?, name: String, size: Dp) {
     if (bitmap != null) {
         Image(bitmap, contentDescription = null, modifier = Modifier.size(size))
     } else {
+        // Decoration, like the icon: a screen reader does not read the letter before each name.
         Box(
-            Modifier.size(size).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+            Modifier.size(size).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape).clearAndSetSemantics {},
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -232,6 +235,7 @@ fun taskText(context: Context, task: Installer.Task): String = when (task) {
         else context.getString(R.string.task_checking, task.repo)
     Installer.Task.Installing -> context.getString(R.string.task_installing)
     Installer.Task.Waiting -> context.getString(R.string.task_waiting)
+    Installer.Task.Asking -> context.getString(R.string.task_asking)
 }
 
 fun size(context: Context, bytes: Long): String = Formatter.formatShortFileSize(context, bytes)
@@ -239,6 +243,15 @@ fun size(context: Context, bytes: Long): String = Formatter.formatShortFileSize(
 fun copy(context: Context, label: String, text: String) {
     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(label, text))
 }
+
+/**
+ * The text on the clipboard, at most [max] characters. Only text, or a web link that a browser copied as a URI: a
+ * content URI of another app is not opened (the platform would read its whole stream on this thread).
+ */
+fun paste(context: Context, max: Int = 2048): String? =
+    context.getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)
+        ?.let { item -> item.text ?: item.uri?.takeIf { it.scheme == "https" || it.scheme == "http" }?.toString() }
+        ?.take(max)?.toString()?.trim()
 
 /** Opens a web page. Only https: a link that a server sends cannot open a deep link into another app. */
 fun openLink(context: Context, url: String) {

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -69,6 +70,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -79,7 +81,6 @@ import app.fonte.Library
 import app.fonte.R
 import app.fonte.Row
 import app.fonte.app
-import app.fonte.install.Installer
 import app.fonte.ui.AppIcon
 import app.fonte.ui.GroupItem
 import app.fonte.ui.IMPORT_TYPES
@@ -149,14 +150,16 @@ fun HomeScreen(nav: Navigator) {
         if (uri != null) scope.launch {
             val first = added() == 0
             val text = importFile(context, uri, app)
-            snackbar.showSnackbar(text)
+            // Before the message: it holds this coroutine for some seconds, and a tap on another screen ends it.
             if (first && added() > 0) askNotifications()
+            snackbar.showSnackbar(text)
         }
     }
 
     val (updates, installed, missing) = remember(rows) {
         Triple(rows.filter { it.update }, rows.filter { !it.update && it.installed != null }, rows.filter { it.installed == null })
     }
+    val problems = remember(installed) { installed.count { it.app.problem != null } }
     // Only Fonte itself, with nothing to do: the start screen shows, with its import button.
     val empty = rows.all { Library.isSelf(it.app) && !it.update && it.task == null }
     val list = rememberLazyListState()
@@ -179,6 +182,8 @@ fun HomeScreen(nav: Navigator) {
                             checking -> stringResource(R.string.home_checking)
                             empty -> stringResource(R.string.home_no_apps)
                             updates.isNotEmpty() -> pluralStringResource(R.plurals.home_updates, updates.size, updates.size)
+                            // Not "Up to date" when a check or an install of an installed app failed.
+                            problems > 0 -> pluralStringResource(R.plurals.home_problems, problems, problems)
                             installed.isNotEmpty() -> stringResource(R.string.home_up_to_date)
                             else -> pluralStringResource(R.plurals.home_apps, rows.size, rows.size)
                         },
@@ -307,6 +312,8 @@ private fun AppItem(row: Row, index: Int, count: Int, onOpen: () -> Unit, modifi
         else -> stringResource(R.string.not_checked)
     }
     val failed = task == null && app.problem != null
+    val updateDescription = stringResource(R.string.home_update_app, app.name)
+    val installDescription = stringResource(R.string.home_install_app, app.name)
     GroupItem(index, count, modifier, onClick = onOpen) {
         ItemRow(
             title = app.name,
@@ -318,11 +325,19 @@ private fun AppItem(row: Row, index: Int, count: Int, onOpen: () -> Unit, modifi
         ) {
             Spacer(Modifier.width(12.dp))
             when {
-                // A wait for install constraints does not block a manual update (Review CRITIC-3).
-                task != null && task !is Installer.Task.Waiting -> TaskIndicator(task)
-                row.update -> FilledTonalButton(onClick = { haptic.confirm(); context.app.installer.start(app.id) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_update)) }
-                installed == null && latest != null ->
-                    OutlinedButton(onClick = { haptic.confirm(); context.app.installer.start(app.id) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_install)) }
+                // A wait for install constraints or for the system prompt does not block a manual update (Review CRITIC-3).
+                task?.busy == true -> TaskIndicator(task)
+                // The name of the app in the description: a screen reader else reads the same "Update" for each row.
+                row.update -> FilledTonalButton(
+                    onClick = { haptic.confirm(); context.app.installer.start(app.id) },
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.semantics { contentDescription = updateDescription },
+                ) { Text(stringResource(R.string.action_update)) }
+                installed == null && latest != null -> OutlinedButton(
+                    onClick = { haptic.confirm(); context.app.installer.start(app.id) },
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.semantics { contentDescription = installDescription },
+                ) { Text(stringResource(R.string.action_install)) }
             }
         }
     }
@@ -379,8 +394,8 @@ private fun Empty(onAdd: () -> Unit, onImport: () -> Unit, modifier: Modifier = 
             Text(stringResource(R.string.home_add_app))
         }
         Spacer(Modifier.height(12.dp))
-        OutlinedButton(onClick = onImport, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().height(56.dp)) {
-            Text(stringResource(R.string.home_import))
+        OutlinedButton(onClick = onImport, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            Text(stringResource(R.string.home_import), textAlign = TextAlign.Center)
         }
     }
 }

@@ -84,6 +84,24 @@ class RepoIndexTest {
         }
     }
 
+    @Test fun refusesASignatureFileThatGrowsTooLarge() {
+        // JarFile reads and keeps each META-INF signature file before it checks a signature: 2 MiB here, about 2 KB in the jar.
+        val bomb = File.createTempFile("entry", ".jar")
+        try {
+            ZipOutputStream(bomb.outputStream()).use { out ->
+                for ((name, bytes) in listOf("META-INF/MANIFEST.MF" to "Manifest-Version: 1.0\r\n\r\n".toByteArray(), "META-INF/A.SF" to ByteArray(2 shl 20), "entry.json" to "{}".toByteArray())) {
+                    out.putNextEntry(java.util.zip.ZipEntry(name))
+                    out.write(bytes)
+                    out.closeEntry()
+                }
+            }
+            assertTrue(bomb.length() < 64 shl 10)
+            assertFailsWith<java.io.IOException> { RepoIndex.readEntry(bomb, RepoIndex.REPO_CERTS.getValue(SourceKind.FDroid)) }
+        } finally {
+            bomb.delete()
+        }
+    }
+
     @Test fun refusesAForgedCertificatePath() {
         val jar = fixture("forged-entry.jar")
         // The repo certificate is in the entry's certificates: a check of "is it one of them" accepts this jar.
@@ -102,6 +120,14 @@ class RepoIndexTest {
         val versions = listOf(v(2, 26), v(3, 36))
         assertEquals(2, Repo.pick(versions, prerelease = false, listOf("arm64-v8a"), "https://r", sdk = 35)?.code)
         assertEquals(3, Repo.pick(versions, prerelease = false, listOf("arm64-v8a"), "https://r", sdk = 36)?.code)
+    }
+
+    /** The KDE nightly repo uses a version code again for each build: the newest day wins. Files of one day keep their order. */
+    @Test fun pickTakesTheNewestBuildOfAReusedVersionCode() {
+        val day = 86_400_000L
+        fun v(file: String, added: Long) = RepoIndex.Version("1.0", 7, "/$file.apk", "a".repeat(64), 5, added, emptyList(), false, 0)
+        assertEquals("new.apk", Repo.pick(listOf(v("old", 10 * day), v("new", 12 * day), v("older", 9 * day)), false, listOf("arm64-v8a"), "https://r", 35)?.assets?.single()?.name)
+        assertEquals("first.apk", Repo.pick(listOf(v("first", 10 * day + 1), v("second", 10 * day + 5000)), false, listOf("arm64-v8a"), "https://r", 35)?.assets?.single()?.name)
     }
 
     private companion object {

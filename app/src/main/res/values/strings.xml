@@ -28,6 +28,7 @@
     <string name="task_checking">Checking the %1$s index</string>
     <string name="task_installing">Installing…</string>
     <string name="task_waiting">Installs when the app is not in use</string>
+    <string name="task_asking">Waits for your answer to the system</string>
 
     <!-- Home -->
     <string name="home_checking">Checking…</string>
@@ -36,6 +37,12 @@
         <item quantity="one">%d update</item>
         <item quantity="other">%d updates</item>
     </plurals>
+    <plurals name="home_problems">
+        <item quantity="one">%d problem</item>
+        <item quantity="other">%d problems</item>
+    </plurals>
+    <string name="home_update_app">Update %1$s</string>
+    <string name="home_install_app">Install %1$s</string>
     <string name="home_up_to_date">Up to date</string>
     <plurals name="home_apps">
         <item quantity="one">%d app</item>
@@ -53,7 +60,7 @@
     <string name="home_permission_allow">Allow</string>
     <string name="home_empty_title">No apps yet</string>
     <string name="home_empty_body">Add apps from GitHub, GitLab, Codeberg, Forgejo, F-Droid, IzzyOnDroid or other F-Droid repos. Fonte keeps them up to date.</string>
-    <string name="home_import">Import from Obtainium</string>
+    <string name="home_import">Import from Obtainium or Fonte</string>
 
     <!-- Add sheet -->
     <string name="add_description">A link to a repository on GitHub, GitLab, Codeberg or Forgejo, to an app on F-Droid or IzzyOnDroid, or to an F-Droid repo with its fingerprint.</string>
@@ -71,6 +78,7 @@
     <string name="detail_not_installed">Not installed</string>
     <string name="detail_latest">Latest</string>
     <string name="detail_not_found">Not found</string>
+    <string name="detail_not_known">Not known</string>
     <string name="detail_source">Source</string>
     <string name="detail_checked">Checked</string>
     <string name="detail_never">Never</string>
@@ -137,13 +145,14 @@
     <string name="token_repos_title">Your apps on GitHub are in</string>
     <string name="token_public">Public repos only</string>
     <string name="token_private">Private repos too</string>
-    <string name="token_expiry_note">When the token expires, checks show \"GitHub refused the token\". Then make a new one.</string>
+    <string name="token_expiry_note">When the token expires, Settings shows \"Refused by GitHub\", and checks go on without it. Then make a new one.</string>
     <string name="token_create" translatable="false">Create token on GitHub</string>
     <string name="token_guide">GitHub\'s guide to tokens</string>
     <string name="token_new">New token</string>
     <string name="token_label">Token</string>
     <string name="token_placeholder" translatable="false">github_pat_…</string>
-    <string name="token_supporting">Encrypted with a key in the phone\'s secure hardware. Sent only to api.github.com, with each check: GitHub links the checks to your account.</string>
+    <string name="token_supporting">Encrypted with a key in the phone\'s secure hardware. Sent only to api.github.com, with each check and each download of a GitHub app: GitHub links them to your account.</string>
+    <string name="token_wrong">Not a GitHub token. Copy it again from GitHub.</string>
     <string name="token_remove">Remove token</string>
     <string name="token_step_public_1">Tap *Create token on GitHub* and sign in. The name and the expiry (one year) are set.</string>
     <string name="token_step_public_2">At *Repository access*, select *Public repositories*.</string>
@@ -168,6 +177,7 @@
     </plurals>
     <string name="import_known">%1$d in the list already</string>
     <string name="import_skipped">%1$d from sources Fonte does not read</string>
+    <string name="import_manual">%1$d with automatic updates off</string>
 
     <!-- Errors -->
     <string name="err_add_failed">Could not add this app</string>
@@ -178,7 +188,11 @@
     <string name="err_install_failed">Install failed</string>
     <string name="err_bad_answer">The source sent an answer that Fonte cannot read</string>
     <string name="err_in_list_already">%1$s is in the list already</string>
-    <string name="err_no_apk">No APK for this device in the recent releases</string>
+    <string name="err_no_apk_filter">No APK for this device: the name filter is not a regular expression that Fonte can use</string>
+    <string name="err_no_apk_stable">No APK for this device in the recent stable releases</string>
+    <string name="err_no_apk_all">No APK for this device in the recent releases</string>
+    <string name="err_no_apk_matching_stable">No APK for this device that matches the name filter in the recent stable releases</string>
+    <string name="err_no_apk_matching_all">No APK for this device that matches the name filter in the recent releases</string>
     <string name="err_repo_no_apps">This repo has no apps</string>
     <string name="err_not_an_export">Not an Obtainium or Fonte export</string>
     <string name="err_too_many_apps">More than %1$d apps in this file</string>
@@ -212,6 +226,7 @@
     <string name="err_net_lost">Connection lost</string>
     <string name="err_net_changed">The network changed</string>
     <string name="err_net_unreachable">Server unreachable</string>
+    <string name="err_net_local">Android blocks Fonte on the local network</string>
     <string name="err_net_generic">Network error</string>
     <string name="err_choose_app">Choose an app of this repo</string>
     <string name="err_unsupported_link">Not a GitHub, GitLab, Codeberg, Forgejo, F-Droid, IzzyOnDroid or F-Droid repo link</string>
@@ -232,6 +247,8 @@
     <string name="err_index_no_entry">No entry.json in entry.jar</string>
     <string name="err_index_entry_too_large">entry.json is too large</string>
     <string name="err_index_invalid">entry.jar names no valid index</string>
+    <string name="err_bg_slow_download">The download is too slow for a background update</string>
+    <string name="err_verify_aborted">The app verification of the system did not pass</string>
     <string name="msg_app_error">%1$s: %2$s</string>
     <string name="msg_up_to_date">%1$s is up to date</string>
 

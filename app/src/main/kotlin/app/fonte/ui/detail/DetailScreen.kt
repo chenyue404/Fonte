@@ -135,7 +135,11 @@ fun DetailScreen(id: String, nav: Navigator) {
                     add(stringResource(R.string.detail_installed) to (installed?.let { "${it.versionName} (${it.versionCode})" } ?: stringResource(R.string.detail_not_installed)))
                     add(
                         stringResource(R.string.detail_latest) to (latest?.let { r -> r.version + (r.date?.let { " · " + ago(context, it) } ?: "") }
-                            ?: if (t.checkedAt == 0L) stringResource(R.string.not_checked) else stringResource(R.string.detail_not_found)),
+                            ?: when {
+                                Library.isNoApk(t.error) -> stringResource(R.string.detail_not_found)
+                                t.checkedAt == 0L -> stringResource(R.string.not_checked)
+                                else -> stringResource(R.string.detail_not_known)
+                            }),
                     )
                     add(stringResource(R.string.detail_source) to "${t.source.label} · ${t.source.path}")
                     add(stringResource(R.string.detail_checked) to if (t.checkedAt > 0) ago(context, t.checkedAt) else stringResource(R.string.detail_never))
@@ -298,8 +302,8 @@ private fun Actions(row: Row) {
     val latest = t.latest
     val installed = row.installed
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp)) {
-        // A wait for install constraints does not block a manual update (Review CRITIC-3).
-        if (task != null && task !is Installer.Task.Waiting) {
+        // A wait for install constraints or for the system prompt does not block a manual update (Review CRITIC-3).
+        if (task?.busy == true) {
             val d = task as? Installer.Task.Progress
             if (d != null && d.total > 0) {
                 LinearWavyProgressIndicator(progress = { (d.done.toFloat() / d.total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
@@ -315,7 +319,7 @@ private fun Actions(row: Row) {
             )
             return@Column
         }
-        if (task is Installer.Task.Waiting) {
+        if (task != null) {
             Text(
                 taskText(context, task),
                 style = MaterialTheme.typography.bodyMedium,
@@ -375,7 +379,7 @@ private fun Security(row: Row) {
                 stringResource(R.string.detail_cert_title),
                 cert?.split(',')?.joinToString("\n\n") { c -> c.uppercase().chunked(16).joinToString("\n") { it.chunked(2).joinToString(":") } }
                     ?: stringResource(R.string.detail_cert_pinned),
-                subtitleLines = 8,
+                subtitleLines = Int.MAX_VALUE,
                 mono = cert != null,
             ) {
                 if (cert != null) IconButton(onClick = { copy(context, certLabel, cert) }) {

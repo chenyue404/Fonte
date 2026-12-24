@@ -34,6 +34,7 @@ internal suspend fun importFile(context: Context, uri: Uri, app: FonteApp): Stri
         append(Text.plural(R.plurals.import_done, r.added))
         if (r.known > 0) append(" · ").append(Text.get(R.string.import_known, r.known))
         if (r.skipped.isNotEmpty()) append(" · ").append(Text.get(R.string.import_skipped, r.skipped.size))
+        if (r.manual > 0) append(" · ").append(Text.get(R.string.import_manual, r.manual))
     }
 } catch (e: CancellationException) {
     throw e

@@ -26,8 +26,8 @@ android {
         applicationId = "app.fonte"
         minSdk = 35
         targetSdk = 37
-        versionCode = 21
-        versionName = "0.1.20"
+        versionCode = 22
+        versionName = "0.1.21"
     }
 
     buildTypes {
@@ -87,8 +87,10 @@ android {
     }
 }
 
-// No native code in the release APK. The only library with some, androidx.graphics.path, loads it only below
-// Android 14 (its own PathIterator); from Android 14 the platform's PathIterator does the work, and minSdk is 35.
+// No native code in the release APK. The only library with some is androidx.graphics.path (its PathIterator). Its
+// classes load the library on each Android version. The library's own rule keeps those with native methods in the
+// APK, but nothing calls them while R8 removes PathIteratorApi34Impl, the only way to them on this minSdk: a rule in
+// proguard-rules.pro stops the release build if that class stays.
 androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
         variant.packaging.jniLibs.excludes.add("lib/*/libandroidx.graphics.path.so")
@@ -103,6 +105,10 @@ androidComponents {
                         SigningConfigInfo(storeFile, store, alias, key, "PKCS12")
                     },
             )
+            // Signature scheme v3: for this minSdk the plugin then writes v3 and no v2. With v2 only, anyone can add
+            // a second signer to the APK, with no key of the developer: such a copy installs, but can never take a
+            // real update. v3 allows one signer. An installed v2 release updates to it: the certificate is the same.
+            variant.signingConfig.enableV3Signing.set(true)
         }
     }
 }

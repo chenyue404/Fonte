@@ -69,6 +69,15 @@ class SourcesTest {
         assertEquals("stable", Sources.pick(listOf(raw("stable"), raw("v2.0.1")), stable, abis)?.tag)
     }
 
+    /** Real lists: an old tag with a typing error or from an older numbering scheme does not win over the newest release. */
+    @Test fun pickLeavesOutAnOlderTagOfAnotherShape() {
+        val stable = app(SourceKind.GitHub, "o/r")
+        fun pick(vararg tags: String) = Sources.pick(tags.map { Raw(it, false, null, null, null, listOf(Asset("a.apk", "https://g/$it.apk"))) }, stable, abis)?.tag
+        assertEquals("2.4.3", pick("2.4.3", "2.4.0", "2.3.7", "2.2.11", "2.2.9", "2.28"))
+        assertEquals("v0.46.0", pick("v0.46.0", "v0.45.0", "0.82.0", "0.43.0", "81", "80"))
+        assertEquals("v1.1.2", pick("v1.1.2", "v1.1.1", "v1.10", "v1.0.7"))
+    }
+
     /** Answers with the scripted status codes in turn, and keeps the headers of each request. */
     private class Scripted(private vararg val codes: Int) : HttpGet {
         val sent = ArrayList<Map<String, String>>()
@@ -140,12 +149,66 @@ class SourcesTest {
         assertNull((GitHub.check(app(SourceKind.GitHub, "o/r"), ctx) as Check.Found).release)
     }
 
-    /** The JVM org.json has a depth limit and the platform one does not, so the fake throws the error itself. */
-    @Test fun aStackOverflowIsAParserError() = runTest {
+    /** SD Maid SE: the stable releases have "rc" in the title. GitHub marks one as latest, and that mark wins. */
+    @Test fun githubTakesTheReleaseMarkedLatestAlsoWithAPreReleaseTitle() = runTest {
+        val apk = """"assets":[{"name":"app.apk","size":1,"browser_download_url":"https://g/a.apk"}]"""
+        val page = (1..Sources.PAGE).joinToString(",", "[", "]") { """{"tag_name":"v1.$it.0-rc0","name":"v1.$it.0-rc0","prerelease":false,$apk}""" }
         val http = object : HttpGet {
-            override suspend fun get(url: String, headers: Map<String, String>, maxBytes: Int): Http.Response = throw StackOverflowError()
+            override suspend fun get(url: String, headers: Map<String, String>, maxBytes: Int) = Http.Response(
+                200, url, emptyMap(),
+                (if (url.endsWith("/releases/latest")) """{"tag_name":"v1.10.0-rc0","name":"v1.10.0-rc0","prerelease":false,$apk}""" else page).toByteArray(),
+            )
         }
-        assertIs<JSONException>(runCatching { Sources.check(app(SourceKind.Forgejo, "o/r"), Ctx(lazyOf(http), { null }, abis, noIndex)) }.exceptionOrNull())
+        assertEquals("v1.10.0-rc0", (GitHub.check(app(SourceKind.GitHub, "o/r"), Ctx(lazyOf(http), { null }, abis, noIndex)) as Check.Found).release?.tag)
+    }
+
+    /** A repository with many products: the app's APK is in no release of the first page. */
+    @Test fun githubReadsMoreReleasesWhenAFullPageHasNoApk() = runTest {
+        fun release(tag: String, file: String) = """{"tag_name":"$tag","assets":[{"name":"$file","size":1,"browser_download_url":"https://g/$tag"}]}"""
+        val others = (1..Sources.PAGE).map { release("cli-v$it", "cli.zip") }
+        val urls = ArrayList<String>()
+        val http = object : HttpGet {
+            override suspend fun get(url: String, headers: Map<String, String>, maxBytes: Int): Http.Response {
+                urls += url.substringAfterLast('/')
+                val list = if (url.endsWith("per_page=30")) others + release("app-v2", "app.apk") else others
+                return Http.Response(200, url, emptyMap(), list.joinToString(",", "[", "]").toByteArray())
+            }
+        }
+        assertEquals("app-v2", (GitHub.check(app(SourceKind.GitHub, "o/r"), Ctx(lazyOf(http), { null }, abis, noIndex)) as Check.Found).release?.tag)
+        assertEquals(listOf("releases?per_page=10", "releases?per_page=30"), urls)
+    }
+
+    /** An organization can refuse a good token by policy: 403, also for a public repository that needs no token. */
+    @Test fun githubReadsAPublicRepositoryWithoutATokenThatItsOrganizationRefuses() = runTest {
+        val body = """[{"tag_name":"v1","assets":[{"name":"a.apk","browser_download_url":"https://g/a.apk","url":"https://api.github.com/repos/o/r/releases/assets/7"}]}]"""
+        var private = false
+        val http = object : HttpGet {
+            override suspend fun get(url: String, headers: Map<String, String>, maxBytes: Int): Http.Response = when {
+                Http.AUTHORIZATION in headers -> Http.Response(403, url, mapOf("x-ratelimit-remaining" to listOf("4999")), ByteArray(0))
+                private -> Http.Response(404, url, emptyMap(), ByteArray(0))
+                else -> Http.Response(200, url, emptyMap(), body.toByteArray())
+            }
+        }
+        var refused = false
+        val ctx = Ctx(lazyOf(http), { "t" }, abis, noIndex, tokenRefused = { refused = true })
+        val release = (GitHub.check(app(SourceKind.GitHub, "o/r"), ctx) as Check.Found).release
+        assertEquals("v1", release?.tag)
+        // The token stays in use for other repositories, and the download sends no token either.
+        assertTrue(!refused)
+        assertNull(release?.assets?.single()?.api)
+        // A private repository of that organization shows the refusal, not "not found".
+        private = true
+        assertEquals("GitHub refused the request (HTTP 403)", runCatching { GitHub.check(app(SourceKind.GitHub, "o/r"), ctx) }.exceptionOrNull()?.message)
+    }
+
+    /** The JVM org.json has a depth limit and the platform one does not, so the fake throws the errors itself. */
+    @Test fun aStackOverflowOrAFullHeapIsAParserError() = runTest {
+        for (error in listOf(StackOverflowError(), OutOfMemoryError())) {
+            val http = object : HttpGet {
+                override suspend fun get(url: String, headers: Map<String, String>, maxBytes: Int): Http.Response = throw error
+            }
+            assertIs<JSONException>(runCatching { Sources.check(app(SourceKind.Forgejo, "o/r"), Ctx(lazyOf(http), { null }, abis, noIndex)) }.exceptionOrNull())
+        }
     }
 
     @Test fun fdroidRepoPicksTheHighestCodeForThisDevice() {
@@ -157,6 +220,26 @@ class SourcesTest {
         // A release channel only with pre-releases; no build for this device: no release.
         assertEquals(20, Repo.pick(versions, prerelease = true, abis, "https://r", sdk = 35)?.code)
         assertNull(Repo.pick(listOf(v(14, listOf("x86_64"))), prerelease = false, abis, "https://r", sdk = 35))
+    }
+
+    /** Codeberg: a beta with no pre-release flag, and a list that has only pre-releases. */
+    @Test fun forgejoReadsThePreReleaseFromTheTitleAndAsksForStableReleases() = runTest {
+        fun release(tag: String, title: String) = """{"tag_name":"$tag","name":"$title","prerelease":false,"assets":[{"name":"a.apk","size":1,"browser_download_url":"https://c/$tag.apk"}]}"""
+        var body = "[${release("v2.0", "2.0 beta 1")},${release("v1.9", "1.9")}]"
+        val urls = ArrayList<String>()
+        val http = object : HttpGet {
+            override suspend fun get(url: String, headers: Map<String, String>, maxBytes: Int): Http.Response {
+                urls += url.substringAfter("releases")
+                return Http.Response(200, url, emptyMap(), body.toByteArray())
+            }
+        }
+        val ctx = Ctx(lazyOf(http), { null }, abis, noIndex)
+        assertEquals("v1.9", (Forgejo.check(app(SourceKind.Forgejo, "o/r"), ctx) as Check.Found).release?.tag)
+        assertEquals("v2.0", (Forgejo.check(app(SourceKind.Forgejo, "o/r", prerelease = true), ctx) as Check.Found).release?.tag)
+        assertEquals(listOf("?limit=10&pre-release=false", "?limit=10"), urls)
+        // A project that publishes only betas with no flag still gives its newest release.
+        body = "[${release("v2.0", "2.0 beta 2")},${release("v1.9", "2.0 beta 1")}]"
+        assertEquals("v2.0", (Forgejo.check(app(SourceKind.Forgejo, "o/r"), ctx) as Check.Found).release?.tag)
     }
 
     @Test fun forgejo() {
@@ -192,6 +275,9 @@ class SourcesTest {
         // A link title that is no file name, and a URL with a bad "%" escape: the name stays as it is.
         val odd = """[{"tag_name":"1","assets":{"links":[{"name":"Android","url":"https://h.example/dl/app-100%.apk"}]}}]"""
         assertEquals("app-100%.apk", GitLab.parse(odd, "h.example") { 1L }.single().assets.single().name)
+        // Forkyz: a permanent link with no file name; only the plain URL names the APK. The download uses the permanent link.
+        val permanent = """[{"tag_name":"v1","assets":{"links":[{"name":"Android APK Install File","direct_asset_url":"https://gitlab.com/o/r/-/releases/v1/downloads/apk","url":"https://gitlab.com/o/r/-/jobs/1/artifacts/raw/app-release.apk"}]}}]"""
+        assertEquals(Asset("app-release.apk", "https://gitlab.com/o/r/-/releases/v1/downloads/apk"), GitLab.parse(permanent, "gitlab.com") { 1L }.single().assets.single())
     }
 
     @Test fun fdroidSuggestedAndAbiGroups() {
@@ -214,6 +300,8 @@ class SourcesTest {
         assertEquals("New\n\n• Bold item \n• tag & more\n\nEnd", n)
         assertTrue(Notes.plain("x".repeat(7000)).length <= 6001)
         assertEquals("a\n-b\n  • c", Notes.plain("a\n-b\n  - c"))
+        // A badge is an image in a link: nothing of it stays.
+        assertEquals("Get it", Notes.plain("[![badge](https://x/b.svg)](https://x/get) Get it"))
     }
 
     /** Before the fix, 125,000 "<" (GitHub's limit for a release text) took 12 s on a laptop. */

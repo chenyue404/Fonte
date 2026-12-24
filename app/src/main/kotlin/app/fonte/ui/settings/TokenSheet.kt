@@ -54,6 +54,7 @@ import androidx.compose.ui.window.SecureFlagPolicy
 import app.fonte.R
 import app.fonte.ui.Icons
 import app.fonte.ui.openLink
+import app.fonte.ui.paste
 
 /**
  * The GitHub token: a guide to make a fine-grained token with the least access, and the field to save it. The
@@ -110,13 +111,16 @@ fun TokenSheet(isSet: Boolean, onDismiss: () -> Unit, onSave: (String?) -> Unit)
                 Text(stringResource(R.string.token_guide))
             }
             Spacer(Modifier.height(12.dp))
+            val wrong = value.isNotEmpty() && !TOKEN.matches(value)
             OutlinedTextField(
                 value = value,
                 onValueChange = { value = it.trim() },
                 label = { Text(stringResource(if (isSet) R.string.token_new else R.string.token_label)) },
                 placeholder = { Text(stringResource(R.string.token_placeholder)) },
+                // Save is off for a text that is no token: tell why.
+                isError = wrong,
                 supportingText = {
-                    Text(stringResource(R.string.token_supporting))
+                    Text(stringResource(if (wrong) R.string.token_wrong else R.string.token_supporting))
                 },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
@@ -125,8 +129,7 @@ fun TokenSheet(isSet: Boolean, onDismiss: () -> Unit, onSave: (String?) -> Unit)
                     IconButton(onClick = {
                         // The token does not stay on the clipboard after Paste (Review STORAGE-6).
                         val cm = context.getSystemService(ClipboardManager::class.java)
-                        cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.trim()
-                            ?.let { value = it; if (TOKEN.matches(it)) cm.clearPrimaryClip() }
+                        paste(context)?.let { value = it; if (TOKEN.matches(it)) cm.clearPrimaryClip() }
                     }) { Icon(Icons.Paste, contentDescription = stringResource(R.string.action_paste)) }
                 },
                 modifier = Modifier.fillMaxWidth(),

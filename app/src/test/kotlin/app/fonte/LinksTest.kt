@@ -20,6 +20,11 @@ class LinksTest {
         assertNull(known("https://github.com/o/.."))
         assertNull(known("https://gitlab.com/a/./b"))
         assertEquals(Source(SourceKind.GitHub, "github.com", "o/.r"), known("https://github.com/o/.r"))
+        // An encoded "/", "?" or "#" in a name would change the path of the API request.
+        for (name in listOf("r%2F..%2F..%2Fx", "r%3Fa", "r%23a")) assertNull(Links.parse("https://github.com/o/$name"), name)
+        // A host that only looks like GitHub is another host: it gets a probe, and never the token.
+        assertEquals(Links.Parsed.Probe("evilgithub.com", listOf("o", "r")), Links.parse("https://evilgithub.com/o/r"))
+        assertEquals(Links.Parsed.Probe("github.com.evil.example", listOf("o", "r")), Links.parse("https://github.com.evil.example/o/r"))
     }
 
     @Test fun gitlabWithSubgroups() {
@@ -69,6 +74,16 @@ class LinksTest {
         assertFailsWith<IllegalArgumentException> { Source(SourceKind.Repo, "h", "p/a.b") }
         assertFailsWith<IllegalArgumentException> { Source(SourceKind.GitHub, "github.com", "o/r", key) }
         assertFailsWith<IllegalArgumentException> { Source(SourceKind.Repo, "h", "p/a.b", key.uppercase()) }
+    }
+
+    /** Paste and share take the first link of a text: it must be the link that parse() takes. */
+    @Test fun firstUrlReadsTheRepoSchemeLikeParse() {
+        val key = "b7c2eefd8dac7806af67dfcd92eb18126bc08312a7f2d6f3862e46013c7a6135"
+        val text = "fdroidrepos://example.org/fdroid/repo?fingerprint=$key (or https://example.org/fdroid/repo)"
+        assertEquals("https://example.org/fdroid/repo?fingerprint=$key", Links.firstUrl(text))
+        assertEquals(Links.Parsed.Choose("example.org", "fdroid/repo", key), Links.parse(text))
+        assertEquals(Links.parse(text), Links.parse(Links.firstUrl(text)!!))
+        assertNull(Links.firstUrl("fdroidrepo://example.org/fdroid/repo?fingerprint=$key"))
     }
 
     @Test fun unknownHostNeedsProbe() {

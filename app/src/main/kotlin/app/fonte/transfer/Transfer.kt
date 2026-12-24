@@ -33,7 +33,7 @@ object Transfer {
     /** A pin in the stored form (SHA-256 digests, comma-separated), or null. */
     fun cert(text: String?): String? = text?.trim()?.lowercase()?.takeIf(CERT::matches)
 
-    /** Throws [org.json.JSONException] when [text] is no app list, also when deep nesting overflows the stack. */
+    /** Throws [org.json.JSONException] when [text] is no app list, also when it overflows the stack or fills the heap. */
     fun parse(text: String): List<Entry> = try {
         when (val root = JSONTokener(text).nextValue()) {
             is JSONArray -> obtainium(root)
@@ -44,9 +44,9 @@ object Transfer {
             }
             else -> throw org.json.JSONException("No apps in this file")
         }
-    } catch (_: StackOverflowError) {
-        // Platform org.json has no depth limit.
-        throw org.json.JSONException("Nested too deep")
+    } catch (_: VirtualMachineError) {
+        // Platform org.json has no depth limit, and it needs many times the size of the text in memory.
+        throw org.json.JSONException("Nested too deep or too large")
     }
 
     private fun obtainium(apps: JSONArray): List<Entry> = (0 until apps.length()).mapNotNull { apps.optJSONObject(it) }.mapNotNull { o ->
@@ -64,17 +64,29 @@ object Transfer {
             "IzzyOnDroid" -> SourceKind.Izzy
             else -> null
         }
+        // The signing certificates that the user allows in Obtainium. One becomes the pin. Several mean "one of
+        // these" there, but all certificates of a pin must sign here: they give no pin.
+        val allowed = settings.str("allowedSigningCertHashes").orEmpty().split(' ', ',', ';', '\n').map { it.replace(":", "").trim() }.filter { it.isNotEmpty() }
+        // Obtainium gives an app that it never installed a temporary ID, which is no package name. Fonte keeps a
+        // pin only with a package name ([app.fonte.Library]), so such an entry has no pin.
+        val pkg = o.optString("id").takeIf(Links::isPackageName)
+        val pin = allowed.singleOrNull()?.let(::cert)?.takeIf { ',' !in it && pkg != null }
         Entry(
             url = url,
             hint = hint,
             unsupported = override != null && hint == null,
-            packageName = o.optString("id").takeIf(Links::isPackageName),
+            packageName = pkg,
             name = o.str("name")?.ifBlank { null },
             prerelease = settings.optBoolean("includePrereleases"),
             filter = if (regex.isNotEmpty() && settings.optBoolean("invertAPKFilter")) "!$regex" else regex,
-            // An app that Obtainium only tracks, or that it leaves out of background updates, does not update itself
-            // here either (review T-M3).
-            autoUpdate = !settings.optBoolean("trackOnly") && !settings.optBoolean("exemptFromBackgroundUpdates"),
+            // An app that Obtainium only tracks, has disabled, or leaves out of background updates does not update
+            // itself here either (review T-M3). The same holds when Fonte cannot keep a rule of the user: a filter on
+            // release titles or notes (it selects one product or channel of a repository; Fonte has no such filter),
+            // or allowed certificates that give no pin.
+            autoUpdate = !settings.optBoolean("trackOnly") && !settings.optBoolean("exemptFromBackgroundUpdates") && !o.optBoolean("disabled") &&
+                settings.str("filterReleaseTitlesByRegEx").isNullOrBlank() && settings.str("filterReleaseNotesByRegEx").isNullOrBlank() &&
+                (allowed.isEmpty() || pin != null),
+            cert = pin,
         )
     }
 
