@@ -6,11 +6,13 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Release signing: keystore.properties (not in git) names the keystore and the Keychain items
-// that hold its passwords. See scripts/make-release-key.sh.
-val signingProps = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f ->
-    Properties().apply { f.inputStream().use { load(it) } }
-}
+// Release signing: AndroidKeystore/keystore.properties or keystore.properties (neither in git).
+// Passwords come from macOS Keychain (storePasswordKeychain/keyPasswordKeychain) or directly from
+// the file (storePassword/keyPassword). See scripts/make-release-key.sh.
+val signingProps = listOf("AndroidKeystore/keystore.properties", "keystore.properties")
+    .map(rootProject::file).firstOrNull { it.exists() }?.let { f ->
+        Properties().apply { f.inputStream().use { load(it) } }
+    }
 
 // A lazy Keychain read: `security` runs only when a release signing task needs the password. Debug builds
 // never run it, and the configuration cache keeps the command, not the password.
@@ -97,13 +99,17 @@ androidComponents {
         // Without a release key, the release APK stays unsigned. Local values only in the lambda, so that
         // the configuration cache can store it without the build script.
         signingProps?.let { props ->
-            val storeFile = file(props.getProperty("storeFile"))
+            val storeFile = rootProject.file(props.getProperty("storeFile"))
             val alias = props.getProperty("keyAlias")
+            val storeType = props.getProperty("storeType") ?: "PKCS12"
+            val storePass = props.getProperty("storePasswordKeychain")?.let(::keychain)
+                ?: providers.provider { props.getProperty("storePassword") }
+            val keyPass = props.getProperty("keyPasswordKeychain")?.let(::keychain)
+                ?: providers.provider { props.getProperty("keyPassword") }
             variant.signingConfig.from(
-                keychain(props.getProperty("storePasswordKeychain"))
-                    .zip(keychain(props.getProperty("keyPasswordKeychain"))) { store, key ->
-                        SigningConfigInfo(storeFile, store, alias, key, "PKCS12")
-                    },
+                storePass.zip(keyPass) { store, key ->
+                    SigningConfigInfo(storeFile, store, alias, key, storeType)
+                },
             )
             // Signature scheme v3: for this minSdk the plugin then writes v3 and no v2. With v2 only, anyone can add
             // a second signer to the APK, with no key of the developer: such a copy installs, but can never take a
